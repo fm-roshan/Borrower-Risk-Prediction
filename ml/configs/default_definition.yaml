@@ -1,8 +1,25 @@
-# Business-approved default definition: DRAFT
+# Default definition v1 (decisions confirmed by the project owner; business sign-off still pending)
+definition_version: v1
 horizon_months: 3
-qualifying_events:
-  - payment_default        # TODO confirm
-  - bankruptcy             # TODO confirm
-  - distressed_exchange    # TODO confirm
-  - rating_d_or_sd         # TODO confirm
-exclude_already_defaulted: true
+
+# source event_type -> default_type
+borrower_events:
+  payment_default: payment_default
+  insolvency_filing: bankruptcy
+  bankruptcy: bankruptcy
+  distressed_exchange: distressed_exchange
+
+# a rating action is a default when action_type is in the list OR the notch is >= min_notch (D / SD)
+rating:
+  action_types: [default]
+  min_notch: 18
+
+reconciliation:
+  date_tolerance_days: 45   # derived vs recorded default dates within this many days count as matched
+
+snapshots:
+  frequency: ME             # month-end
+  # false: borrowers already in default on the snapshot date stay in the data, labelled default_3m = 1
+  #        (marked is_active = false so they are not scored). This makes metrics look better than they are.
+  # true:  they are dropped, so the model predicts new defaults only (recommended).
+  exclude_already_defaulted: false

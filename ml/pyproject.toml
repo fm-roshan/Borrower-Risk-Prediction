@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Data pipeline and ML models for 3-month borrower Probability of Default"
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "pandas>=2.1",
+    "pandas>=2.2",
     "numpy>=1.26",
     "scikit-learn>=1.4",
     "xgboost>=2.0",
