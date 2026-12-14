@@ -14,6 +14,7 @@ htmlcov/
 
 # Data and artifacts
 mlruns/
+mlflow.db
 mlartifacts/
 artifacts/
 *.pkl

@@ -51,6 +51,7 @@ class ModelVersion(db.Model):
     feature_version = db.Column(db.String(32))
     calibration_method = db.Column(db.String(32))  # isotonic / sigmoid / none
     threshold = db.Column(db.Float)
+    artifact_path = db.Column(db.String(512))  # saved model bundle (joblib), relative to the project root
     is_champion = db.Column(db.Boolean, default=False, nullable=False)
     metrics = db.Column(db.JSON)
     created_at = created_at()
@@ -85,3 +86,17 @@ class Prediction(db.Model):
     feature_version = db.Column(db.String(32), nullable=False)
     created_at = created_at()
     __table_args__ = (db.UniqueConstraint("scoring_run_id", "borrower_id"),)
+
+
+class PipelineRun(db.Model):
+    """One execution of a data pipeline (e.g. the snapshot + label build)."""
+
+    __tablename__ = "pipeline_runs"
+    id = db.Column(db.Integer, primary_key=True)
+    pipeline = db.Column(db.String(64), nullable=False, index=True)  # snapshots
+    status = db.Column(db.String(16), default="running", nullable=False)  # running / done / failed
+    started_at = created_at()
+    finished_at = db.Column(db.DateTime)
+    definition_version = db.Column(db.String(16))
+    stats = db.Column(db.JSON)  # summary returned by the pipeline
+    error = db.Column(db.Text)

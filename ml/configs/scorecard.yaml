@@ -1,6 +1,48 @@
-# Expert scorecard weights and risk-band thresholds: TODO
-factors: {}
-thresholds:
-  low: null
-  medium: null
-  high: null
+# Expert scorecard v1. Weights (1-10) come from the factor_definitions table; the severity of each factor is
+# set here. Severity is 0 at `good`, 1 at `bad`, linear in between and clipped. `flag` factors are 0 or 1.
+# Fund and macro factors do not tell borrowers apart, so they are not part of the borrower scorecard.
+version: v1
+
+# score = weighted average severity x 100 (higher is riskier); a band starts at its `from` value
+bands:
+  - {name: Low, from: 0}
+  - {name: Medium, from: 25}
+  - {name: High, from: 40}
+  - {name: Critical, from: 55}
+
+factors:
+  debt_to_ebitda: {good: 2.0, bad: 6.0}
+  interest_coverage: {good: 5.0, bad: 1.5}
+  st_debt_to_cash: {good: 0.5, bad: 2.0}
+  cfo_to_ebitda: {good: 90, bad: 30}
+  promoter_pledged: {good: 5, bad: 40}
+  auditor_red_flag: {flag: true}
+  related_party_pct_revenue: {good: 3, bad: 20}
+  ebitda_margin_trend: {good: 0, bad: -8}
+  revenue_growth_yoy: {good: 10, bad: -10}
+  equity_drawdown_3m: {good: 0, bad: -0.4}
+  gross_npa: {good: 1, bad: 8}
+  capital_adequacy: {good: 18, bad: 11}
+  alm_gap_1y: {good: 5, bad: -15}
+  st_wholesale_funding: {good: 10, bad: 40}
+  credit_rating: {good: 3, bad: 14}
+  rating_outlook_negative: {flag: true}
+  rating_change_12m: {good: 0, bad: -3}
+  spread_over_gsec: {good: 100, bad: 500}
+  spread_change_1m: {good: 0, bad: 100}
+  seniority_security: {good: 1, bad: 0}
+  collateral_cover: {good: 1.5, bad: 0.8}
+  modified_duration: {good: 1, bad: 6}
+  residual_maturity: {good: 1, bad: 8}
+  trading_frequency: {good: 12, bad: 2}
+  bid_ask_spread: {good: 5, bad: 40}
+  call_put_option: {flag: true}
+  sector_default_rate: {good: 1, bad: 6}
+  sector_downgrade_upgrade_ratio: {good: 0.8, bad: 2.5}
+  adverse_regulatory_change: {flag: true}
+  key_input_price_change: {good: 0, bad: 25}
+  insolvency_legal_case: {flag: true}
+  delayed_filing: {good: 0, bad: 45}
+  news_sentiment: {good: 0.3, bad: -0.5}
+  rating_rationale_tone: {good: 0.4, bad: -0.5}
+  cfo_key_mgmt_exit: {flag: true}

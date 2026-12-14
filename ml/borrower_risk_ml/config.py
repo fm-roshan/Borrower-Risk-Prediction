@@ -22,10 +22,11 @@ def _database_url() -> str:
     ).render_as_string(hide_password=False)
 
 ML_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = ML_ROOT.parent
 CONFIG_DIR = ML_ROOT / "configs"
 
 DATABASE_URL = _database_url()
-MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "file:./mlruns")
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")  # relative sqlite: paths resolve against PROJECT_ROOT
 MLFLOW_EXPERIMENT_NAME = os.getenv("MLFLOW_EXPERIMENT_NAME", "borrower-risk-pd3m")
 
 PREDICTION_HORIZON_MONTHS = 3

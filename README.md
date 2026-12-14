@@ -77,6 +77,43 @@ cd frontend && npm install && npm run dev           # UI on :5173
 pytest ml/tests backend/tests                       # tests
 ```
 
+On macOS XGBoost needs OpenMP once: `brew install libomp`. Experiment tracking uses a local MLflow database (`mlflow.db`, git-ignored); `mlflow ui --backend-store-uri sqlite:///mlflow.db` opens it.
+
+## Dashboard
+
+`cd frontend && npm install && npm run dev` opens http://localhost:5173 (the API must be running on :8000).
+Tabs: **Risk table** (ranked PD, filters, top reasons), **Borrowers** (detail, history, "score now"), **Models** (champion and comparison with the scorecard), **Pipeline** (run each step, data counts, run history). If the table is empty, open Pipeline and press "Run everything".
+
+## Using the API (Postman)
+
+Import [docs/postman_collection.json](docs/postman_collection.json) (base URL `http://localhost:8000`).
+With the database loaded, `POST /api/pipeline/run-all` runs everything in about 3 seconds and the GET endpoints then return data.
+
+| Method and path | What it does |
+|---|---|
+| `POST /api/pipeline/run-all` | snapshots, features, training, scoring, in order; stops at the first failure |
+| `POST /api/pipeline/snapshots` · `/features` · `/train` · `/score` | one step at a time; each is recorded in `pipeline_runs` |
+| `GET /api/pipeline/runs` · `/runs/<id>` · `/snapshots/summary` | run history, snapshot counts |
+| `GET /api/models` · `/api/models/champion` | trained models, validation/test metrics next to the scorecard baseline |
+| `POST /api/scoring/score` `{"borrower": "B017"}` | score one borrower now (not stored); optional `as_of_date` |
+| `POST /api/scoring/score-all` | score every active borrower, store a versioned scoring run |
+| `GET /api/risk/ranked?limit=20&band=High` | the ranked table: PD, band, scorecard score, top 3 reasons, model version |
+| `GET /api/borrowers` · `/api/borrowers/<code>` | borrower list; detail with latest prediction and history |
+
+Borrowers already in default are not scored (their risk is realised); the ranking covers the rest.
+
+## Snapshot pipeline
+
+Builds the month-end point-in-time snapshots with their `default_3m` labels (see [docs/default_definition.md](docs/default_definition.md)).
+Each run is recorded in `pipeline_runs`; bad data (duplicate snapshots, snapshots before a borrower's data was available, no snapshots) aborts the run before anything is written.
+
+```bash
+curl -X POST localhost:8000/api/pipeline/snapshots     # run it (inline, takes a few seconds)
+curl localhost:8000/api/pipeline/snapshots/summary     # counts from borrower_snapshots
+curl localhost:8000/api/pipeline/runs                  # run history (also /runs/<id>)
+python -m borrower_risk_ml.pipelines.build_dataset     # the same build from the command line
+```
+
 ## Working together
 
 - Branch from `main`, open a pull request, and merge after review. Don't push directly to `main`.

@@ -20,18 +20,22 @@ def build_snapshot_grid(
             continue
         dates = pd.date_range(first_available[borrower_id], end, freq=freq)
         rows.append(pd.DataFrame({"borrower_id": borrower_id, "as_of_date": dates}))
+    if not rows:
+        return pd.DataFrame({"borrower_id": pd.Series(dtype="int64"), "as_of_date": pd.Series(dtype="datetime64[ns]")})
     return pd.concat(rows, ignore_index=True)
 
 
 def as_of_join(
-    snapshots: pd.DataFrame, source: pd.DataFrame, date_col: str = "available_date", by: str = "borrower_id"
+    snapshots: pd.DataFrame, source: pd.DataFrame, date_col: str = "available_date", by: str | None = "borrower_id"
 ) -> pd.DataFrame:
     """Attach, to each snapshot, the latest source row with date_col <= as_of_date (no look-ahead).
 
     Snapshots with no such row get empty source columns. Row order and index of `snapshots` are kept.
     """
     left = snapshots.reset_index().sort_values("as_of_date")
-    right = source.sort_values(date_col)
+    left["as_of_date"] = left["as_of_date"].astype("datetime64[ns]")
+    right = source.sort_values(date_col).copy()
+    right[date_col] = right[date_col].astype("datetime64[ns]")
     joined = pd.merge_asof(
         left, right, left_on="as_of_date", right_on=date_col, by=by, direction="backward", allow_exact_matches=True
     )

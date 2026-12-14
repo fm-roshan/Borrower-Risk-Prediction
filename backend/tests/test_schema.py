@@ -14,7 +14,7 @@ from app.extensions import db
 
 
 def test_all_tables_created(app):
-    assert len(db.metadata.tables) == 23
+    assert len(db.metadata.tables) == 24
 
 
 def test_borrower_to_prediction_chain(app):

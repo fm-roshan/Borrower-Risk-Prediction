@@ -1,13 +1,35 @@
+model_name: pd3m
 target: default_3m
+feature_version: v1
+
+# Out-of-time split on the snapshot date: train <= train_end < validation <= valid_end < test.
+# Validation picks the model and fits the calibrator; test is only reported.
 split:
-  train_end: null   # out-of-time split dates: TODO
-  valid_end: null
+  train_end: "2025-09-30"
+  valid_end: "2026-02-28"
+  min_positives: {train: 5, valid: 2, test: 2}
+
+selection_metric: pr_auc        # champion = best validation value among Logistic Regression and the best XGBoost run
+
 logistic_regression:
-  C: 1.0
+  C: 0.3
   class_weight: balanced
-xgboost_grid:        # 4-run grid
-  - {max_depth: 3, learning_rate: 0.05, n_estimators: 300}
-  - {max_depth: 3, learning_rate: 0.10, n_estimators: 200}
-  - {max_depth: 5, learning_rate: 0.05, n_estimators: 300}
-  - {max_depth: 5, learning_rate: 0.10, n_estimators: 200}
-calibration: isotonic
+  max_iter: 2000
+
+xgboost_fixed: {subsample: 0.8, colsample_bytree: 0.8, min_child_weight: 2, n_jobs: 1, random_state: 42}
+xgboost_grid:                   # 4 runs
+  - {max_depth: 2, learning_rate: 0.05, n_estimators: 200}
+  - {max_depth: 2, learning_rate: 0.10, n_estimators: 150}
+  - {max_depth: 3, learning_rate: 0.05, n_estimators: 200}
+  - {max_depth: 3, learning_rate: 0.10, n_estimators: 150}
+
+calibration: sigmoid            # sigmoid (Platt) is steadier than isotonic on a handful of positives
+
+# Risk band of a calibrated 3-month PD: a band starts at its `from` value
+pd_bands:
+  - {name: Low, from: 0.0}
+  - {name: Medium, from: 0.02}
+  - {name: High, from: 0.10}
+  - {name: Critical, from: 0.30}
+
+artifact_dir: artifacts/models  # relative to the project root, git-ignored

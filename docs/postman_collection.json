@@ -1,0 +1,428 @@
+{
+  "info": {
+    "name": "Borrower Risk 3-month PD",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Start the API: cd backend && flask --app wsgi run --port 8000. Run folder 1 (or just 'Run everything') once, then use folders 2-4."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Pipeline",
+      "item": [
+        {
+          "name": "Run everything (snapshots, features, train, score)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/run-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "run-all"
+              ]
+            },
+            "description": "About 3 seconds on the sample data. Stops at the first failed step."
+          }
+        },
+        {
+          "name": "Build snapshots + default_3m labels",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/snapshots",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "snapshots"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Build features + expert scorecard",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/features",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "features"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Train, calibrate, compare, pick champion",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/train",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "train"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Score all active borrowers",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/score",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "score"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List pipeline runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "runs"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get one pipeline run",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/runs/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "runs",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Snapshot summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pipeline/snapshots/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pipeline",
+                "snapshots",
+                "summary"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Models",
+      "item": [
+        {
+          "name": "All models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/models",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "models"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Champion model (metrics vs scorecard baseline)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/models/champion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "models",
+                "champion"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Scoring",
+      "item": [
+        {
+          "name": "Score one borrower now",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/scoring/score",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "score"
+              ]
+            },
+            "description": "Optional: add \"as_of_date\": \"2026-03-31\". Not stored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"borrower\": \"B017\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Score one borrower as of a date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/scoring/score",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "score"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"borrower\": \"B017\",\n  \"as_of_date\": \"2026-03-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Score all (stores a versioned scoring run)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/scoring/score-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "score-all"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Risk table and borrowers",
+      "item": [
+        {
+          "name": "Ranked risk table",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/risk/ranked?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "risk",
+                "ranked"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Ranked: Critical only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/risk/ranked?band=Critical",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "risk",
+                "ranked"
+              ],
+              "query": [
+                {
+                  "key": "band",
+                  "value": "Critical"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "All borrowers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/borrowers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "borrowers"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Borrower detail + prediction history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/borrowers/B017",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "borrowers",
+                "B017"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

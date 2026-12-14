@@ -10,7 +10,11 @@ from borrower_risk_ml.data.db import get_engine
 def _read(sql: str, engine: Engine | None, date_cols: list[str]) -> pd.DataFrame:
     df = pd.read_sql(text(sql), engine or get_engine())
     for col in date_cols:
-        df[col] = pd.to_datetime(df[col])
+        df[col] = pd.to_datetime(df[col]).astype("datetime64[ns]")  # one resolution everywhere, so merge_asof keys match
+    if df.empty:  # an empty result has no types: give id columns the integer type a filled one would have
+        for col in df.columns:
+            if col.endswith("_id"):
+                df[col] = df[col].astype("int64")
     return df
 
 
@@ -58,3 +62,40 @@ def load_default_events(engine: Engine | None = None) -> pd.DataFrame:
            FROM default_events""",
         engine, ["default_date", "available_date"],
     )
+
+
+def load_snapshots(engine: Engine | None = None) -> pd.DataFrame:
+    df = _read(
+        "SELECT id AS snapshot_id, borrower_id, as_of_date, is_active, default_3m, label_version FROM borrower_snapshots "
+        "ORDER BY as_of_date, borrower_id",
+        engine, ["as_of_date"],
+    )
+    df["is_active"] = df["is_active"].astype(bool)
+    df["default_3m"] = df["default_3m"].astype("boolean")
+    return df
+
+
+def load_market_data(engine: Engine | None = None) -> pd.DataFrame:
+    return _read("SELECT * FROM borrower_market_data", engine, ["as_of_date", "available_date"])
+
+
+def load_instruments(engine: Engine | None = None) -> pd.DataFrame:
+    df = _read(
+        """SELECT id AS instrument_id, borrower_id, seniority, is_secured, issue_date, maturity_date, call_date, put_date
+           FROM instruments""",
+        engine, ["issue_date", "maturity_date", "call_date", "put_date"],
+    )
+    df["is_secured"] = df["is_secured"].fillna(False).astype(bool)
+    return df
+
+
+def load_news(engine: Engine | None = None) -> pd.DataFrame:
+    return _read("SELECT borrower_id, published_at, sentiment_score FROM news_sentiment", engine, ["published_at"])
+
+
+def load_sector_metrics(engine: Engine | None = None) -> pd.DataFrame:
+    return _read("SELECT * FROM sector_metrics", engine, ["as_of_date", "available_date"])
+
+
+def load_macro(engine: Engine | None = None) -> pd.DataFrame:
+    return _read("SELECT * FROM macro_indicators", engine, ["as_of_date", "available_date"])

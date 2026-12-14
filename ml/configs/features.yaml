@@ -1,8 +1,52 @@
 feature_version: v1
-groups:
-  financial: []   # e.g. leverage, interest_coverage, current_ratio
-  rating: []      # e.g. rating_notch, downgrades_6m
-  spread: []      # e.g. spread_bps, spread_change_3m
-  trend: []
-  events: []
-  missing: []
+
+# trailing windows, in days
+windows:
+  events_days: 365     # insolvency / legal case, auditor resignation, CFO or key management exit
+  filing_days: 180     # delayed filing: longest delay in the window
+  news_days: 90        # mean news sentiment
+
+# Macro values are identical for every borrower on a date. With 12 quarters a model can only use them as a clock,
+# so they are stored but not trained on. Fund factors describe funds, not borrowers, and are not features.
+exclude_groups_from_model: [macro]
+
+leakage_check_sample: 40
+
+# feature -> [label used in explanations, unit]. Units: x, pct, frac, bps, yrs, days, notches, notch, flag, score, count
+labels:
+  is_lender: ["Lender (bank or NBFC)", flag]
+  debt_to_ebitda: ["Debt / EBITDA", x]
+  interest_coverage: ["Interest coverage", x]
+  st_debt_to_cash: ["Short-term debt due in 12 months / cash", x]
+  cfo_to_ebitda: ["Cash flow from operations / EBITDA", pct]
+  related_party_pct_revenue: ["Related-party transactions (% of revenue)", pct]
+  revenue_growth_yoy: ["Revenue growth YoY", pct]
+  gross_npa: ["Gross NPA", pct]
+  capital_adequacy: ["Capital adequacy", pct]
+  alm_gap_1y: ["Asset-liability gap under 1 year", pct]
+  st_wholesale_funding: ["Short-term wholesale funding share", pct]
+  promoter_pledged: ["Promoter shares pledged", pct]
+  ebitda_margin_trend: ["EBITDA margin change", pct]
+  equity_drawdown_3m: ["Equity price change vs previous quarter", frac]
+  credit_rating: ["Credit rating", notch]
+  rating_outlook_negative: ["Negative rating outlook or watch", flag]
+  rating_change_12m: ["Rating change over 12 months", notches]
+  rating_rationale_tone: ["Tone of rating rationale", score]
+  spread_over_gsec: ["Spread over govt bond", bps]
+  spread_change_1m: ["Spread change vs previous quarter", bps]
+  collateral_cover: ["Collateral cover", x]
+  modified_duration: ["Modified duration", yrs]
+  residual_maturity: ["Residual maturity", yrs]
+  trading_frequency: ["Trading frequency (days a month)", days]
+  bid_ask_spread: ["Bid-ask spread", bps]
+  call_put_option: ["Call or put option outstanding", flag]
+  seniority_security: ["Share of senior secured debt", frac]
+  insolvency_legal_case: ["Insolvency or legal case filed", flag]
+  auditor_red_flag: ["Auditor resignation or qualified opinion", flag]
+  delayed_filing: ["Delay in financial filing", days]
+  cfo_key_mgmt_exit: ["CFO or key management exits", count]
+  news_sentiment: ["News sentiment", score]
+  sector_default_rate: ["Sector default rate", pct]
+  sector_downgrade_upgrade_ratio: ["Sector downgrade-to-upgrade ratio", x]
+  adverse_regulatory_change: ["Adverse regulatory change in sector", flag]
+  key_input_price_change: ["Key input price change", pct]

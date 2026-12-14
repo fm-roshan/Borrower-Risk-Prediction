@@ -4,6 +4,7 @@ from app.db.models.ml import (
     BorrowerSnapshot,
     FeatureValue,
     ModelVersion,
+    PipelineRun,
     Prediction,
     ScorecardResult,
     ScoringRun,
@@ -28,5 +29,5 @@ __all__ = [
     "BorrowerFinancials", "BorrowerMarketData", "CreditRating", "InstrumentMarketData",
     "BorrowerEvent", "NewsSentiment", "SectorMetrics", "MacroIndicators", "FundMetrics",
     "FundHolding", "DefaultEvent",
-    "BorrowerSnapshot", "FeatureValue", "ScorecardResult", "ModelVersion", "ScoringRun", "Prediction",
+    "BorrowerSnapshot", "FeatureValue", "ScorecardResult", "ModelVersion", "ScoringRun", "Prediction", "PipelineRun",
 ]
