@@ -21,7 +21,7 @@ def _database_url() -> str:
 class Config:
     SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "file:./mlruns")
+    MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
     CHAMPION_MODEL_NAME = os.getenv("CHAMPION_MODEL_NAME", "borrower-risk-pd3m")
 
 

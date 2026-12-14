@@ -16,6 +16,7 @@ from borrower_risk_ml.labels.default_events import first_default_per_borrower, i
 from borrower_risk_ml.labels.labels import build_default_3m
 from borrower_risk_ml.labels.reconciliation import reconcile, summarize
 from borrower_risk_ml.snapshots.point_in_time import build_snapshot_grid
+from borrower_risk_ml.snapshots.quality import DataQualityError, check_snapshots
 
 UPSERT = text(
     """
@@ -77,28 +78,52 @@ def write_snapshots(engine, snaps: pd.DataFrame) -> int:
     return len(rows)
 
 
-def main() -> None:
-    definition = load_config("default_definition")
-    engine = get_engine()
-    snaps, report, first = build_snapshots(
+def run(engine=None, definition: dict | None = None) -> dict:
+    """Build and write labelled snapshots. Returns a summary dict (JSON-serialisable).
+
+    Raises DataQualityError, before writing anything, if the snapshots fail a blocking check.
+    """
+    definition = definition or load_config("default_definition")
+    engine = engine or get_engine()
+    financials = extract.load_financials(engine)
+    snaps, report, _ = build_snapshots(
         extract.load_borrowers(engine),
-        extract.load_financials(engine),
+        financials,
         extract.load_borrower_events(engine),
         extract.load_ratings(engine),
         extract.load_default_events(engine),
         definition,
     )
-    print("Default reconciliation:", summarize(report))
-    attention = report[report["status"] != "matched"]
-    if len(attention):
-        print(attention.to_string(index=False))
+    errors, warnings = check_snapshots(snaps, financials, definition["horizon_months"])
+    if errors:
+        raise DataQualityError(errors)
     n = write_snapshots(engine, snaps)
-    labelled = snaps["default_3m"].dropna()
+    active = snaps[snaps["is_active"]]
+    labelled = active["default_3m"].dropna().astype(bool)  # new defaults only: already-defaulted rows are separate
+    return {
+        "definition_version": definition["definition_version"],
+        "snapshots": n,
+        "borrowers": int(snaps["borrower_id"].nunique()),
+        "positive": int(labelled.sum()),
+        "negative": int((~labelled).sum()),
+        "unlabelled": int(snaps["default_3m"].isna().sum()),
+        "active": int(len(active)),
+        "already_in_default": int(len(snaps) - len(active)),
+        "reconciliation": summarize(report),
+        "warnings": warnings,
+    }
+
+
+def main() -> None:
+    result = run()
+    print("Default reconciliation:", result["reconciliation"])
     print(
-        f"Wrote {n} snapshots for {snaps['borrower_id'].nunique()} borrowers | "
-        f"default_3m: {int(labelled.sum())} positive, {int((~labelled.astype(bool)).sum())} negative, "
-        f"{int(snaps['default_3m'].isna().sum())} unlabelled | active: {int(snaps['is_active'].sum())}"
+        f"Wrote {result['snapshots']} snapshots for {result['borrowers']} borrowers | "
+        f"active: {result['active']} (default_3m {result['positive']} positive, {result['negative']} negative) | "
+        f"already in default: {result['already_in_default']} | unlabelled: {result['unlabelled']}"
     )
+    for w in result["warnings"]:
+        print("WARNING:", w)
 
 
 if __name__ == "__main__":

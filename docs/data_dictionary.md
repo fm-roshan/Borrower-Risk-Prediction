@@ -33,6 +33,7 @@ Every source table has an effective date (`period_end_date`, `as_of_date`, `acti
 | ML | `model_versions` | model × version | Trained models, MLflow run, calibration, champion flag, metrics |
 | ML | `scoring_runs` | run | Batch score-all runs |
 | ML | `predictions` | run × borrower | PD 3m, scorecard score, band, rank, top three SHAP reasons, model and feature versions |
+| ML | `pipeline_runs` | run | One row per pipeline execution (snapshot build): status, timing, summary stats, error |
 
 ## Factor mapping
 
@@ -122,3 +123,9 @@ Every source table has an effective date (`period_end_date`, `as_of_date`, `acti
 | `news_sentiment` | News sentiment score (score) | 6 | lower_is_riskier |  | all | `derived: avg news_sentiment.sentiment_score over trailing window` |
 | `rating_rationale_tone` | Tone shift in rating rationale (score) | 6 | lower_is_riskier |  | all | `credit_ratings.rationale_tone_score (change vs previous action)` |
 | `cfo_key_mgmt_exit` | CFO / key management exit (flag) | 6 | flag | 1 | all | `borrower_events[cfo_exit, key_mgmt_exit]` |
+
+## Model storage notes
+
+- `model_versions.artifact_path`: the saved model bundle (model, calibrator, feature list), relative to the project root, under `artifacts/models/` (git-ignored). One row per trained model per training run; `name` is `pd3m-logistic` or `pd3m-xgboost`, `version` counts runs, exactly one row has `is_champion = true`.
+- `predictions.model_version` is `<name>-v<version>` (for example `pd3m-xgboost-v4`); `top_reasons` is a JSON list of `{feature, value, shap, text}`.
+- `pipeline_runs.pipeline` is one of `snapshots`, `features`, `train`, `score`.
