@@ -423,6 +423,66 @@
           }
         }
       ]
+    },
+    {
+      "name": "5. Ingest borrowers",
+      "item": [
+        {
+          "name": "Download Excel template",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingest/template",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ingest",
+                "template"
+              ]
+            },
+            "description": "Use Send and Download in Postman to save the .xlsx."
+          }
+        },
+        {
+          "name": "Upload borrowers (Excel)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ingest/borrowers?assess=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ingest",
+                "borrowers"
+              ],
+              "query": [
+                {
+                  "key": "assess",
+                  "value": "true",
+                  "description": "false = save only, do not score"
+                }
+              ]
+            },
+            "description": "Pick the filled template under Body > form-data > file. Saves borrowers and quarterly financials, then builds snapshots, features and scores them (no retraining). 201 = saved; 422 = nothing saved, errors list each sheet and row."
+          }
+        }
+      ]
     }
   ]
 }

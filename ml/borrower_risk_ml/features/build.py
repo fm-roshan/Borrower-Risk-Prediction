@@ -2,9 +2,9 @@
 
 import pandas as pd
 
-from borrower_risk_ml.features import context, events, financial, missing, rating, spread, trend
+from borrower_risk_ml.features import context, events, financial, rating, spread, trend
 
-FEATURE_VERSION = "v1"
+FEATURE_VERSION = "v3"
 
 GROUPS: dict[str, list[str]] = {
     "financial": financial.COLUMNS,
@@ -13,16 +13,13 @@ GROUPS: dict[str, list[str]] = {
     "spread": spread.COLUMNS,
     "events": events.COLUMNS,
     "sector": context.SECTOR_COLUMNS,
-    "macro": context.MACRO_COLUMNS,
-    "missing": missing.COLUMNS,
 }
 ALL_COLUMNS = [c for cols in GROUPS.values() for c in cols]
 
 
-def model_columns(exclude_groups: list[str] | None = None) -> list[str]:
-    """Feature columns a model is trained on. Macro is left out by default (see configs/features.yaml)."""
-    skip = set(exclude_groups or [])
-    return [c for g, cols in GROUPS.items() if g not in skip for c in cols]
+def model_columns() -> list[str]:
+    """Feature columns a model is trained on: all of them."""
+    return list(ALL_COLUMNS)
 
 
 def build_features(snapshots: pd.DataFrame, sources: dict[str, pd.DataFrame], windows: dict | None = None) -> pd.DataFrame:
@@ -43,10 +40,9 @@ def build_features(snapshots: pd.DataFrame, sources: dict[str, pd.DataFrame], wi
             spread.build(sn, sources),
             events.build(sn, sources, windows),
             context.build_sector(sn, sources),
-            context.build_macro(sn, sources),
         ],
         axis=1,
     )
-    out = pd.concat([base, missing.build(base)], axis=1)[ALL_COLUMNS]
+    out = base[ALL_COLUMNS]
     out.index = pd.Index(sn["snapshot_id"].to_numpy(), name="snapshot_id")
     return out

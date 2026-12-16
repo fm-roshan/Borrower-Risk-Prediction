@@ -1,11 +1,11 @@
-// Ranked borrower risk table: rank, borrower, PD (3m), band, scorecard score, top 3 reasons, model version.
+// Ranked borrower risk table: rank, borrower, default probability, risk level and main reasons.
 import { useMemo, useState } from "react";
 import { fetchRankedBorrowers } from "../api/client.js";
-import { Band, Bar, Card, Kpi, Notice, num, pct, useLoad } from "./ui.jsx";
+import { Band, Bar, Card, Kpi, Notice, pct, useLoad } from "./ui.jsx";
 
 const BANDS = ["All", "Critical", "High", "Medium", "Low"];
 
-export default function RiskTable({ onOpen, goTo }) {
+export default function RiskTable({ onOpen }) {
   const { data, error, loading } = useLoad(() => fetchRankedBorrowers({ limit: 1000 }));
   const [band, setBand] = useState("All");
   const [query, setQuery] = useState("");
@@ -22,28 +22,21 @@ export default function RiskTable({ onOpen, goTo }) {
   const count = (b) => items.filter((i) => i.risk_band === b).length;
   const maxPd = Math.max(0.0001, ...items.map((i) => i.pd_3m));
 
-  if (error) return <Notice kind="error">Could not load the risk table: {error}</Notice>;
+  if (error) return <Notice kind="error">Could not load the risk ranking. Please try again later.</Notice>;
   if (loading && !data) return <p className="muted">Loading…</p>;
   if (!items.length)
-    return (
-      <Notice>
-        No predictions yet. Open the <a onClick={() => goTo("pipeline")}>Pipeline</a> tab and run everything.
-      </Notice>
-    );
+    return <Notice>No risk assessments are available yet.</Notice>;
 
   return (
     <>
       <div className="kpis">
         <Kpi label="Borrowers scored" value={data.count} hint={`as of ${data.as_of_date}`} />
-        <Kpi label="Critical" value={count("Critical")} hint="PD ≥ 30%" />
-        <Kpi label="High" value={count("High")} hint="PD 10–30%" />
-        <Kpi label="Medium" value={count("Medium")} hint="PD 2–10%" />
-        <Kpi label="Highest PD" value={pct(items[0].pd_3m)} hint={items[0].borrower} />
+        <Kpi label="Critical" value={count("Critical")} hint="30% or more" />
+        <Kpi label="High" value={count("High")} hint="10% to 30%" />
+        <Kpi label="Medium" value={count("Medium")} hint="2% to 10%" />
+        <Kpi label="Highest probability" value={pct(items[0].pd_3m)} hint={items[0].borrower} />
       </div>
-      <Card
-        title="Ranked 3-month default risk"
-        action={<span className="muted">run {data.scoring_run_id} · {items[0].model_version}</span>}
-      >
+      <Card title="Borrowers ranked by 3-month default risk">
         <div className="toolbar">
           <div className="seg">
             {BANDS.map((b) => (
@@ -65,10 +58,9 @@ export default function RiskTable({ onOpen, goTo }) {
               <th>#</th>
               <th>Borrower</th>
               <th>Sector</th>
-              <th>PD (3m)</th>
-              <th>Band</th>
-              <th>Scorecard</th>
-              <th>Top reasons</th>
+              <th>Default probability</th>
+              <th>Risk level</th>
+              <th>Main reasons</th>
             </tr>
           </thead>
           <tbody>
@@ -87,7 +79,6 @@ export default function RiskTable({ onOpen, goTo }) {
                 <td>
                   <Band band={r.risk_band} />
                 </td>
-                <td>{num(r.scorecard_score, 1)}</td>
                 <td>
                   <ol className="reasons">
                     {r.top_reasons.map((t) => (
@@ -99,7 +90,7 @@ export default function RiskTable({ onOpen, goTo }) {
             ))}
             {!shown.length && (
               <tr>
-                <td colSpan="7" className="muted">
+                <td colSpan="6" className="muted">
                   No borrowers match these filters.
                 </td>
               </tr>
@@ -107,7 +98,7 @@ export default function RiskTable({ onOpen, goTo }) {
           </tbody>
         </table>
         <p className="muted small">
-          Borrowers already in default are not scored. Click a row for the borrower's detail.
+          Borrowers already in default are not included. Click a row for details.
         </p>
       </Card>
     </>

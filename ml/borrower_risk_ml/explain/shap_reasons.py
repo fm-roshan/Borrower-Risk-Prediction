@@ -37,9 +37,6 @@ def format_value(unit: str, value: float) -> str:
 
 
 def reason_text(feature: str, value: float, labels: dict) -> str:
-    if feature.endswith("_missing"):
-        base = feature[: -len("_missing")]
-        return f"{labels.get(base, [base.replace('_', ' ')])[0]} is not reported"
     label, unit = labels.get(feature, [feature.replace("_", " "), ""])
     return f"{label}: {format_value(unit, value)}" if pd.notna(value) else f"{label}: not available"
 

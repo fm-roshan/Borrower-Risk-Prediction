@@ -16,12 +16,13 @@ Every source table has an effective date (`period_end_date`, `as_of_date`, `acti
 | Reference | `instruments` | instrument (ISIN) | Seniority, security, coupon, maturity, call/put dates |
 | Reference | `funds` | fund | Fund master |
 | Reference | `factor_definitions` | factor | Expert factor catalog (55 factors): weight, direction, threshold, source. Drives the scorecard |
-| Source | `borrower_financials` | borrower × period_end_date | Financial ratios, including lender-only ratios |
+| Source | `financial_statements` | borrower × period_end_date | Reported figures (revenue, EBITDA, EBIT, interest, debt, cash, cash flow; lender: advances, NPA, capital, ALM gap, borrowings). Ratios are derived from these by `features/ratios.py` |
+| Source (deprecated) | `borrower_financials` | borrower × period_end_date | Old pre-computed ratios; no longer read by the pipeline |
 | Source | `borrower_market_data` | borrower × as_of_date | Equity price, promoter pledge |
 | Source | `credit_ratings` | rating action | Rating, notch, outlook/watch, action, rationale text and tone |
 | Source | `instrument_market_data` | instrument × as_of_date | Price, YTM, spread, duration, collateral cover, liquidity |
 | Source | `borrower_events` | event | Insolvency/legal case, auditor resignation, delayed filing, CFO/key management exit, … |
-| Source | `news_sentiment` | article | News sentiment score |
+| Source | `news_sentiment` | article | News sentiment score (loaded, but not used as a feature) |
 | Source | `sector_metrics` | sector × as_of_date | Sector default rate, downgrade/upgrade ratio, regulation, input prices |
 | Source | `macro_indicators` | as_of_date | Rates, inflation, liquidity, spreads, growth, flows, FX |
 | Source | `fund_metrics` | fund × as_of_date | Fund liquidity, investor concentration, flows, duration, YTM, expenses |
@@ -35,7 +36,25 @@ Every source table has an effective date (`period_end_date`, `as_of_date`, `acti
 | ML | `predictions` | run × borrower | PD 3m, scorecard score, band, rank, top three SHAP reasons, model and feature versions |
 | ML | `pipeline_runs` | run | One row per pipeline execution (snapshot build): status, timing, summary stats, error |
 
-## Factor mapping
+## Features used by the model (feature version v3)
+
+23 features, each a trend or a red flag. Everything else in the factor catalog below is stored but not used.
+
+| Group | Features |
+|---|---|
+| Financial | is_lender, debt_to_ebitda, interest_coverage, st_debt_to_cash, cfo_to_ebitda, revenue_growth_yoy, ebitda_margin_trend |
+| Lender only | gross_npa, capital_adequacy, alm_gap_1y, st_wholesale_funding |
+| Market | promoter_pledged, equity_drawdown_3m |
+| Rating | credit_rating, rating_change_12m, rating_outlook_negative |
+| Bond spread | spread_over_gsec, spread_change_1m |
+| Events | insolvency_legal_case, auditor_red_flag, delayed_filing, cfo_key_mgmt_exit |
+| Sector | sector_default_rate |
+
+Not used since v3: the 10 macro factors, rating rationale tone, related-party share of revenue, bond structure (collateral cover,
+duration, residual maturity, trading frequency, bid-ask, call/put, seniority), three sector items (downgrade/upgrade ratio,
+regulatory change, input prices) and the missing-value flags. News sentiment has not been used since v2.
+
+## Factor mapping (original catalog)
 
 `derived:` factors are calculated in the ML feature pipeline from the stored raw values.
 
@@ -43,20 +62,20 @@ Every source table has an effective date (`period_end_date`, `as_of_date`, `acti
 
 | Code | Term | Weight | Direction | Red flag | Applies to | Source |
 |---|---|---|---|---|---|---|
-| `debt_to_ebitda` | Debt / EBITDA (x) | 9 | higher_is_riskier | 4.5 | all | `borrower_financials.debt_to_ebitda` |
-| `interest_coverage` | Interest coverage ratio (x) | 9 | lower_is_riskier | 1.5 | all | `borrower_financials.interest_coverage` |
-| `st_debt_to_cash` | Short-term debt due in 12 months / cash (x) | 9 | higher_is_riskier | 1.0 | all | `borrower_financials.st_debt_to_cash` |
-| `cfo_to_ebitda` | Cash flow from operations / EBITDA (pct) | 8 | lower_is_riskier |  | all | `borrower_financials.cfo_to_ebitda_pct` |
+| `debt_to_ebitda` | Debt / EBITDA (x) | 9 | higher_is_riskier | 4.5 | all | `financial_statements`: total_debt / trailing-4-quarter EBITDA |
+| `interest_coverage` | Interest coverage ratio (x) | 9 | lower_is_riskier | 1.5 | all | `financial_statements`: trailing-4-quarter EBIT / interest_expense |
+| `st_debt_to_cash` | Short-term debt due in 12 months / cash (x) | 9 | higher_is_riskier | 1.0 | all | `financial_statements`: short_term_debt / cash |
+| `cfo_to_ebitda` | Cash flow from operations / EBITDA (pct) | 8 | lower_is_riskier |  | all | `financial_statements`: trailing-4-quarter cfo / EBITDA |
 | `promoter_pledged` | Promoter shares pledged (pct) | 8 | higher_is_riskier | 25 | all | `borrower_market_data.promoter_pledged_pct` |
-| `auditor_red_flag` | Auditor resignation / qualified opinion (flag) | 8 | flag | 1 | all | `borrower_events[auditor_resignation] OR borrower_financials.auditor_qualified_opinion` |
-| `related_party_pct_revenue` | Related-party transactions (% of revenue) (pct) | 6 | higher_is_riskier |  | all | `borrower_financials.related_party_pct_revenue` |
+| `auditor_red_flag` | Auditor resignation / qualified opinion (flag) | 8 | flag | 1 | all | `borrower_events[auditor_resignation] OR financial_statements.auditor_qualified_opinion` |
+| `related_party_pct_revenue` | Related-party transactions (% of revenue) (pct) | 6 | higher_is_riskier |  | all | `financial_statements`: related_party_revenue / revenue |
 | `ebitda_margin_trend` | EBITDA margin trend (pct) | 6 | lower_is_riskier |  | all | `derived: ebitda_margin_pct(latest) - ebitda_margin_pct(prior year)` |
-| `revenue_growth_yoy` | Revenue growth YoY (pct) | 5 | lower_is_riskier | 0 | all | `borrower_financials.revenue_growth_yoy_pct` |
+| `revenue_growth_yoy` | Revenue growth YoY (pct) | 5 | lower_is_riskier | 0 | all | `financial_statements`: revenue vs same quarter a year earlier |
 | `equity_drawdown_3m` | Equity price drawdown (3 months) (pct) | 7 | lower_is_riskier |  | all | `derived: equity_price / max(equity_price over 3m) - 1` |
-| `gross_npa` | Gross NPA (pct) | 8 | higher_is_riskier |  | lender | `borrower_financials.gross_npa_pct` |
-| `capital_adequacy` | Capital adequacy (pct) | 7 | lower_is_riskier |  | lender | `borrower_financials.capital_adequacy_pct` |
-| `alm_gap_1y` | Asset-liability gap, under 1 year (pct) | 9 | lower_is_riskier | 0 | lender | `borrower_financials.alm_gap_1y_pct` |
-| `st_wholesale_funding` | Short-term wholesale funding share (pct) | 8 | higher_is_riskier |  | lender | `borrower_financials.st_wholesale_funding_pct` |
+| `gross_npa` | Gross NPA (pct) | 8 | higher_is_riskier |  | lender | `financial_statements`: gross_npa_amount / gross_advances |
+| `capital_adequacy` | Capital adequacy (pct) | 7 | lower_is_riskier |  | lender | `financial_statements`: capital_funds / risk_weighted_assets |
+| `alm_gap_1y` | Asset-liability gap, under 1 year (pct) | 9 | lower_is_riskier | 0 | lender | `financial_statements`: alm_gap_1y_amount / total_assets |
+| `st_wholesale_funding` | Short-term wholesale funding share (pct) | 8 | higher_is_riskier |  | lender | `financial_statements`: st_wholesale_borrowings / total_borrowings |
 
 ### Instrument
 
@@ -120,7 +139,7 @@ Every source table has an effective date (`period_end_date`, `as_of_date`, `acti
 |---|---|---|---|---|---|---|
 | `insolvency_legal_case` | Insolvency / legal case filed (flag) | 9 | flag | 1 | all | `borrower_events[insolvency_filing, legal_case]` |
 | `delayed_filing` | Delayed financial filing (days) | 7 | higher_is_riskier | 0 | all | `borrower_events[delayed_filing].days_late` |
-| `news_sentiment` | News sentiment score (score) | 6 | lower_is_riskier |  | all | `derived: avg news_sentiment.sentiment_score over trailing window` |
+| `news_sentiment` | News sentiment score (score) | 6 | lower_is_riskier |  | all | `(not used since feature v2) derived: avg news_sentiment.sentiment_score over trailing window` |
 | `rating_rationale_tone` | Tone shift in rating rationale (score) | 6 | lower_is_riskier |  | all | `credit_ratings.rationale_tone_score (change vs previous action)` |
 | `cfo_key_mgmt_exit` | CFO / key management exit (flag) | 6 | flag | 1 | all | `borrower_events[cfo_exit, key_mgmt_exit]` |
 
@@ -129,3 +148,19 @@ Every source table has an effective date (`period_end_date`, `as_of_date`, `acti
 - `model_versions.artifact_path`: the saved model bundle (model, calibrator, feature list), relative to the project root, under `artifacts/models/` (git-ignored). One row per trained model per training run; `name` is `pd3m-logistic` or `pd3m-xgboost`, `version` counts runs, exactly one row has `is_champion = true`.
 - `predictions.model_version` is `<name>-v<version>` (for example `pd3m-xgboost-v4`); `top_reasons` is a JSON list of `{feature, value, shap, text}`.
 - `pipeline_runs.pipeline` is one of `snapshots`, `features`, `train`, `score`.
+
+
+## Raw figures versus ratios
+
+Companies report amounts, not ratios, so `financial_statements` stores amounts (one currency unit, e.g. INR crore)
+and the ML pipeline derives every ratio in one place, `ml/borrower_risk_ml/features/ratios.py`:
+
+- Flows (EBITDA, EBIT, interest, operating cash flow) use the trailing four quarters; with a shorter history the quarters
+  available are scaled up to a year. Debt, cash and other balance-sheet items use the quarter end.
+- A ratio is blank when its denominator is missing or not positive.
+- Revenue growth compares with the same quarter a year earlier, so it is blank for a borrower's first four quarters.
+- Each derived row keeps the `available_date` of its own quarter and uses only that quarter and earlier ones.
+
+The sample data was first loaded as ratios; `python -m borrower_risk_ml.data.backfill_raw_financials` rebuilt synthetic raw
+figures from them (the derived ratios match the originals closely; interest coverage and cash-flow ratios differ a little
+because they now use four quarters).

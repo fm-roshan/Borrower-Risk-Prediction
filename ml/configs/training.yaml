@@ -1,6 +1,6 @@
 model_name: pd3m
 target: default_3m
-feature_version: v1
+feature_version: v3
 
 # Out-of-time split on the snapshot date: train <= train_end < validation <= valid_end < test.
 # Validation picks the model and fits the calibrator; test is only reported.

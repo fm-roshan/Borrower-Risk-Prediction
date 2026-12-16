@@ -12,9 +12,7 @@ SOURCE_LOADERS = {
     "instruments": extract.load_instruments,
     "inst_market": extract.load_spreads,
     "events": extract.load_borrower_events,
-    "news": extract.load_news,
     "sector": extract.load_sector_metrics,
-    "macro": extract.load_macro,
 }
 
 
@@ -24,10 +22,8 @@ def load_sources(engine) -> dict[str, pd.DataFrame]:
 
 def available_as_of(sources: dict[str, pd.DataFrame], as_of: pd.Timestamp) -> dict[str, pd.DataFrame]:
     """Sources restricted to what was known on `as_of` (used by the leakage check)."""
-    day_end = as_of + pd.Timedelta(days=1)
     out = dict(sources)
-    for name in ["financials", "market", "ratings", "inst_market", "events", "sector", "macro"]:
+    for name in ["financials", "market", "ratings", "inst_market", "events", "sector"]:
         out[name] = sources[name][sources[name]["available_date"] <= as_of]
-    out["news"] = sources["news"][sources["news"]["published_at"] < day_end]
     out["instruments"] = sources["instruments"][sources["instruments"]["issue_date"] <= as_of]
     return out

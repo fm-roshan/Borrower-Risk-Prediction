@@ -28,14 +28,14 @@ def world(app, client):
 
 def _register_champion(tmp_path):
     """A small logistic model on random data stands in for a trained champion (training needs more positives than 3 borrowers give)."""
-    cols = model_columns(["macro"])
+    cols = model_columns()
     rng = np.random.default_rng(0)
     X = pd.DataFrame(rng.normal(size=(60, len(cols))), columns=cols)
     y = (X.iloc[:, 0] > 0).astype(int)
-    model = PDModel("logistic", train_logistic(X, y), NoCalibration().fit(X.iloc[:, 0], y), cols, "v1", "pd3m-logistic", "1")
+    model = PDModel("logistic", train_logistic(X, y), NoCalibration().fit(X.iloc[:, 0], y), cols, "v3", "pd3m-logistic", "1")
     path = tmp_path / "model.joblib"
     model.save(path)
-    db.session.add(ModelVersion(name="pd3m-logistic", version="1", algorithm="logistic", feature_version="v1",
+    db.session.add(ModelVersion(name="pd3m-logistic", version="1", algorithm="logistic", feature_version="v3",
                                 calibration_method="none", is_champion=True, artifact_path=str(path),
                                 metrics={"valid": {"pr_auc": 0.5}, "test": {"pr_auc": 0.4}}))
     db.session.commit()

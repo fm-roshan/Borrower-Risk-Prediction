@@ -5,8 +5,8 @@ import { Card, Kpi, Notice, useLoad, when } from "./ui.jsx";
 
 const STEPS = [
   ["snapshots", "1. Snapshots + labels", "Month-end point-in-time snapshots with the default_3m label."],
-  ["features", "2. Features + scorecard", "61 features per snapshot (leakage-checked) and the expert scorecard."],
-  ["train", "3. Train models", "Logistic Regression and XGBoost, calibrated, compared; picks the champion."],
+  ["features", "2. Features + scorecard", "23 features per snapshot (leakage-checked) and the expert scorecard."],
+  ["train", "3. Train models", "Logistic Regression and XGBoost, calibrated, compared; picks the champion. Replaces the current model and can change every score."],
   ["score", "4. Score borrowers", "Score every active borrower with the champion; stores a ranked run."],
 ];
 

@@ -68,7 +68,7 @@ def run(engine=None, config: dict | None = None, log_mlflow: bool = True, artifa
     cfg = config or load_config("training")
     fcfg = load_config("features")
     scard = load_config("scorecard")
-    feature_names = model_columns(fcfg["exclude_groups_from_model"])
+    feature_names = model_columns()
 
     frame = load_training_frame(engine, cfg["feature_version"], scard["version"])
     df = frame[frame["is_active"] & frame[cfg["target"]].notna()].copy()

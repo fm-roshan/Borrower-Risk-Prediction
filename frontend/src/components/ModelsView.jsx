@@ -14,7 +14,7 @@ export default function ModelsView() {
   const { data, error, loading } = useLoad(fetchModels);
   if (error) return <Notice kind="error">{error}</Notice>;
   if (loading && !data) return <p className="muted">Loading…</p>;
-  if (!data.length) return <Notice>No models yet. Run the training step on the Pipeline tab.</Notice>;
+  if (!data.length) return <Notice>No models yet. Run the training step in the Pipeline section.</Notice>;
 
   const champion = data.find((m) => m.is_champion);
   const latest = data.filter((m) => m.created_at === champion?.created_at);

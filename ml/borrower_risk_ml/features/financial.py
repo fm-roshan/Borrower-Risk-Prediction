@@ -12,10 +12,10 @@ RENAME = {
     "alm_gap_1y_pct": "alm_gap_1y",
     "st_wholesale_funding_pct": "st_wholesale_funding",
 }
-FIN_COLS = ["debt_to_ebitda", "interest_coverage", "st_debt_to_cash", "cfo_to_ebitda_pct", "related_party_pct_revenue",
+FIN_COLS = ["debt_to_ebitda", "interest_coverage", "st_debt_to_cash", "cfo_to_ebitda_pct",
             "revenue_growth_yoy_pct", "gross_npa_pct", "capital_adequacy_pct", "alm_gap_1y_pct", "st_wholesale_funding_pct"]
 COLUMNS = ["is_lender", "debt_to_ebitda", "interest_coverage", "st_debt_to_cash", "cfo_to_ebitda",
-           "related_party_pct_revenue", "revenue_growth_yoy", "gross_npa", "capital_adequacy", "alm_gap_1y",
+           "revenue_growth_yoy", "gross_npa", "capital_adequacy", "alm_gap_1y",
            "st_wholesale_funding", "promoter_pledged"]
 
 

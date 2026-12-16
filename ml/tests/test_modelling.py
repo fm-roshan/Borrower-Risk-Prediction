@@ -137,4 +137,5 @@ def test_model_bundle_round_trips_through_disk(fitted, tmp_path):
 
 def test_reason_text_formats_units():
     assert format_value("notch", 9.0) == "BBB" and format_value("flag", 1) == "yes" and format_value("frac", -0.25) == "-25%"
-    assert reason_text("gross_npa_missing", 1, {"gross_npa": ["Gross NPA", "pct"]}) == "Gross NPA is not reported"
+    assert reason_text("gross_npa", 7.5, {"gross_npa": ["Gross NPA", "pct"]}) == "Gross NPA: 7.5%"
+    assert reason_text("gross_npa", float("nan"), {"gross_npa": ["Gross NPA", "pct"]}) == "Gross NPA: not available"

@@ -1,4 +1,4 @@
-// One function per backend endpoint. The Vite dev server proxies /api to Flask on :8000.
+// Backend calls used by the dashboard. The Vite dev server proxies /api to Flask on :8000.
 async function call(path, options = {}) {
   const res = await fetch(`/api${path}`, {
     headers: options.body ? { "Content-Type": "application/json" } : undefined,
@@ -14,13 +14,6 @@ const get = async (path) => {
   if (!r.ok) throw new Error(r.data.error || `Request failed: ${r.status}`);
   return r.data;
 };
-const post = async (path, body) => {
-  const r = await call(path, { method: "POST", body: body ?? {} });
-  if (!r.ok && !r.data.runs && !r.data.status) throw new Error(r.data.error || `Request failed: ${r.status}`);
-  return r.data;
-};
-
-export const health = () => get("/health");
 
 // risk table and borrowers
 export const fetchRankedBorrowers = (params = {}) => {
@@ -30,15 +23,25 @@ export const fetchRankedBorrowers = (params = {}) => {
 export const fetchBorrowers = () => get("/borrowers");
 export const fetchBorrower = (code) => get(`/borrowers/${encodeURIComponent(code)}`);
 
-// models
+// funds and ingestion
+export const fetchFunds = () => get("/funds");
+export const fetchFund = (id) => get(`/funds/${id}`);
+export const uploadBorrowers = async (file, assess = true) => {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`/api/ingest/borrowers?assess=${assess}`, { method: "POST", body });
+  return { status: res.status, data: await res.json().catch(() => ({ errors: [{ message: `Upload failed (${res.status})` }] })) };
+};
+export const TEMPLATE_URL = "/api/ingest/template";
+
+// models and pipeline (ML page)
+const post = async (path, body) => {
+  const r = await call(path, { method: "POST", body: body ?? {} });
+  if (!r.ok && !r.data.runs && !r.data.status) throw new Error(r.data.error || `Request failed: ${r.status}`);
+  return r.data;
+};
 export const fetchModels = () => get("/models");
-export const fetchChampion = () => get("/models/champion");
-
-// scoring
-export const scoreBorrower = (borrower, as_of_date) => post("/scoring/score", { borrower, ...(as_of_date ? { as_of_date } : {}) });
 export const scoreAll = () => post("/scoring/score-all");
-
-// pipeline
 export const runPipeline = (step) => post(`/pipeline/${step}`); // run-all | snapshots | features | train | score
 export const fetchRuns = () => get("/pipeline/runs");
 export const fetchSnapshotSummary = () => get("/pipeline/snapshots/summary");

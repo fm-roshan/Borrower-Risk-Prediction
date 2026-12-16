@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify
 
 from app.db.models import Borrower, Prediction, Sector
 from app.extensions import db
+from app.services.portfolio_service import borrower_profile
 from app.services.ranking_service import borrower_history, latest_run
 from app.services.scoring_service import find_borrower
 
@@ -36,4 +37,5 @@ def get_borrower(borrower_ref: str):
                       "risk_band": p.risk_band, "rank": p.risk_rank, "scorecard_score": p.scorecard_score,
                       "top_reasons": p.top_reasons, "model_version": p.model_version}
     return jsonify({"borrower_code": b.borrower_code, "name": b.name, "sector": sector, "is_lender": b.is_lender,
-                    "status": b.status, "latest_prediction": latest, "history": borrower_history(b.id)})
+                    "status": b.status, "latest_prediction": latest, "history": borrower_history(b.id),
+                    "profile": borrower_profile(b)})
