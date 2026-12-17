@@ -57,3 +57,26 @@ tr.champ-row td { background: #f3f8ff; }
 .err { color: #9b1c12; }
 .notice { padding: .7rem 1rem; border-radius: 8px; margin: .8rem 0; font-size: .9rem; background: #eef3ff; color: #1d3f9c; }
 .notice.error { background: #fdecea; color: #9b1c12; } .notice.warn { background: #fff6dd; color: #7a5a00; } .notice.ok { background: #e6f6ec; color: #15693a; }
+
+/* fund-manager views */
+.toolbar.between { justify-content: space-between; }
+.num { text-align: right; font-variant-numeric: tabular-nums; } th.num { text-align: right; }
+table.plain td, table.plain th { padding: .4rem .5rem; }
+.barcell { width: 38%; } .barcell .bar { margin: 0; height: 8px; }
+.stack { display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden; background: #eef1f5; }
+.stack > div { min-width: 3px; }
+.legend { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; gap: .35rem; font-size: .9rem; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .45rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.tile { border: 1px solid var(--line); border-radius: 10px; padding: .7rem .9rem; }
+.tile-head { display: flex; justify-content: space-between; font-size: .88rem; font-weight: 600; }
+.trend { width: 100%; height: 70px; } .trend-label { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.trend-bad { color: #c0392b; font-size: .78rem; } .trend-good { color: #2a8a5a; font-size: .78rem; }
+.btn { display: inline-block; border: 1px solid #c9d1db; background: #fff; border-radius: 8px; padding: .4rem .9rem; color: var(--ink); }
+.btn:hover { background: var(--bg); text-decoration: none; }
+.steps-list { margin: 0 0 1rem; padding-left: 1.2rem; line-height: 1.6; }
+
+/* ML button in the navbar */
+.ml-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .8rem; border: 1px solid #c9d1db; border-radius: 999px; color: var(--ink); font-weight: 600; font-size: .85rem; }
+.ml-btn:hover { background: var(--bg); text-decoration: none; }
+.ml-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }

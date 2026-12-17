@@ -93,6 +93,9 @@ CFG = {
     "target": "default_3m", "split": {"train_end": "2024-12-31", "valid_end": "2025-06-30", "min_positives": {"train": 3, "valid": 1, "test": 1}},
     "logistic_regression": {"C": 1.0}, "xgboost_fixed": {"n_estimators": 30, "learning_rate": 0.2},
     "xgboost_grid": [{"max_depth": 2}, {"max_depth": 3}], "calibration": "sigmoid",
+    "random_forest_fixed": {"n_estimators": 40, "random_state": 1}, "random_forest_grid": [{"max_depth": 3}, {"max_depth": 4}],
+    "lightgbm_fixed": {"n_estimators": 40, "min_child_samples": 5, "random_state": 1}, "lightgbm_grid": [{"num_leaves": 4}],
+    "catboost_fixed": {"iterations": 40, "random_seed": 1}, "catboost_grid": [{"depth": 3}],
 }
 
 
@@ -104,11 +107,12 @@ def fitted():
 
 def test_training_learns_the_real_driver_and_calibrates(fitted):
     _, fit = fitted
-    assert set(fit["candidates"]) == {"logistic", "xgboost"} and len(fit["xgboost_runs"]) == 2
+    assert set(fit["candidates"]) == {"logistic", "xgboost", "random_forest", "lightgbm", "catboost"}
+    assert len(fit["xgboost_runs"]) == 2 and len(fit["grid_runs"]["random_forest"]) == 2
     for c in fit["candidates"].values():
         assert c["valid"]["roc_auc"] > 0.8 and c["test"]["roc_auc"] > 0.8
         assert c["calibrator"].method == "sigmoid"
-    assert pick_champion(fit["candidates"], "pr_auc") in {"logistic", "xgboost"}
+    assert pick_champion(fit["candidates"], "pr_auc") in fit["candidates"]
 
 
 def test_top_reasons_point_at_the_driver_and_only_list_risk_raisers(fitted):
@@ -137,4 +141,5 @@ def test_model_bundle_round_trips_through_disk(fitted, tmp_path):
 
 def test_reason_text_formats_units():
     assert format_value("notch", 9.0) == "BBB" and format_value("flag", 1) == "yes" and format_value("frac", -0.25) == "-25%"
-    assert reason_text("gross_npa_missing", 1, {"gross_npa": ["Gross NPA", "pct"]}) == "Gross NPA is not reported"
+    assert reason_text("gross_npa", 7.5, {"gross_npa": ["Gross NPA", "pct"]}) == "Gross NPA: 7.5%"
+    assert reason_text("gross_npa", float("nan"), {"gross_npa": ["Gross NPA", "pct"]}) == "Gross NPA: not available"

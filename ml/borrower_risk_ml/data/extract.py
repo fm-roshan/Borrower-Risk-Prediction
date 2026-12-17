@@ -34,8 +34,16 @@ def load_ratings(engine: Engine | None = None) -> pd.DataFrame:
     )
 
 
+def load_financial_statements(engine: Engine | None = None) -> pd.DataFrame:
+    """Reported figures as stored (no ratios)."""
+    return _read("SELECT * FROM financial_statements", engine, ["period_end_date", "available_date"])
+
+
 def load_financials(engine: Engine | None = None) -> pd.DataFrame:
-    return _read("SELECT * FROM borrower_financials", engine, ["period_end_date", "available_date"])
+    """Financial ratios per borrower per quarter, derived from the reported figures (see features.ratios)."""
+    from borrower_risk_ml.features import ratios
+
+    return ratios.derive(load_financial_statements(engine))
 
 
 def load_spreads(engine: Engine | None = None) -> pd.DataFrame:
@@ -87,10 +95,6 @@ def load_instruments(engine: Engine | None = None) -> pd.DataFrame:
     )
     df["is_secured"] = df["is_secured"].fillna(False).astype(bool)
     return df
-
-
-def load_news(engine: Engine | None = None) -> pd.DataFrame:
-    return _read("SELECT borrower_id, published_at, sentiment_score FROM news_sentiment", engine, ["published_at"])
 
 
 def load_sector_metrics(engine: Engine | None = None) -> pd.DataFrame:

@@ -13,7 +13,7 @@ and credit teams.
 │   │   ├── data/           # PostgreSQL extraction
 │   │   ├── labels/         # default-event logic, reconciliation, default_3m label
 │   │   ├── snapshots/      # point-in-time borrower snapshots
-│   │   ├── features/       # financial, rating, spread, trend, event, missing-data features
+│   │   ├── features/       # financial, rating, spread, trend, event features
 │   │   ├── scorecard/      # expert/rule-based risk score
 │   │   ├── models/         # Logistic Regression, XGBoost, calibration, comparison
 │   │   ├── explain/        # SHAP top-3 reasons
@@ -39,7 +39,7 @@ and credit teams.
 1. Data collection: borrower, rating, financial and default-event data from PostgreSQL
 2. Default definition: business-approved event and `default_3m` label
 3. Point-in-time snapshots: only information available on the observation date
-4. Feature engineering: financial, rating, spread, trend, event and missing-data features
+4. Feature engineering: financial, rating, spread, trend, event and sector features (23, each readable as a trend or red flag)
 5. Risk scoring and modelling: expert scorecard, Logistic Regression, XGBoost
 6. Evaluation and calibration
 7. Explanations: SHAP top three reasons per borrower
@@ -98,6 +98,8 @@ With the database loaded, `POST /api/pipeline/run-all` runs everything in about 
 | `POST /api/scoring/score` `{"borrower": "B017"}` | score one borrower now (not stored); optional `as_of_date` |
 | `POST /api/scoring/score-all` | score every active borrower, store a versioned scoring run |
 | `GET /api/risk/ranked?limit=20&band=High` | the ranked table: PD, band, scorecard score, top 3 reasons, model version |
+| `GET /api/ingest/template` | download the Excel template (Instructions, Borrowers, Financials sheets) |
+| `POST /api/ingest/borrowers` (form field `file`, optional `?assess=false`) | upload the filled template (reported figures such as revenue, EBITDA, debt; ratios are calculated by the pipeline): validates everything, saves borrowers and quarterly financials, then scores them with the current model (no retraining). 422 and nothing saved if any row is bad |
 | `GET /api/borrowers` · `/api/borrowers/<code>` | borrower list; detail with latest prediction and history |
 
 Borrowers already in default are not scored (their risk is realised); the ranking covers the rest.

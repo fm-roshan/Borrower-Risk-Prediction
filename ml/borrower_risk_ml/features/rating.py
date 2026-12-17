@@ -5,12 +5,12 @@ import pandas as pd
 
 from borrower_risk_ml.features._util import asof
 
-COLUMNS = ["credit_rating", "rating_outlook_negative", "rating_change_12m", "rating_rationale_tone"]
+COLUMNS = ["credit_rating", "rating_outlook_negative", "rating_change_12m"]
 
 
 def build(sn: pd.DataFrame, src: dict[str, pd.DataFrame]) -> pd.DataFrame:
     r = src["ratings"].sort_values("available_date")
-    now = asof(sn, r, ["rating_notch", "outlook", "watch", "rationale_tone_score"])
+    now = asof(sn, r, ["rating_notch", "outlook", "watch"])
 
     # Rating a year earlier; with a shorter history, the borrower's first rating. Negative change = downgrade.
     year_ago = asof(sn.assign(as_of_date=sn["as_of_date"] - pd.Timedelta(days=365)), r, ["rating_notch"])["rating_notch"]
@@ -22,5 +22,4 @@ def build(sn: pd.DataFrame, src: dict[str, pd.DataFrame]) -> pd.DataFrame:
     negative = (now["outlook"] == "negative") | (now["watch"] == "watch_negative")
     out["rating_outlook_negative"] = negative.astype(float).where(now["rating_notch"].notna(), np.nan)
     out["rating_change_12m"] = (baseline - now["rating_notch"]).astype(float)
-    out["rating_rationale_tone"] = now["rationale_tone_score"].astype(float)
     return out[COLUMNS]

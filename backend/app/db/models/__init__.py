@@ -13,6 +13,7 @@ from app.db.models.reference import Borrower, FactorDefinition, Fund, Instrument
 from app.db.models.source import (
     BorrowerEvent,
     BorrowerFinancials,
+    FinancialStatement,
     BorrowerMarketData,
     CreditRating,
     DefaultEvent,
@@ -26,7 +27,7 @@ from app.db.models.source import (
 
 __all__ = [
     "Sector", "IssuerGroup", "Borrower", "Instrument", "Fund", "FactorDefinition",
-    "BorrowerFinancials", "BorrowerMarketData", "CreditRating", "InstrumentMarketData",
+    "BorrowerFinancials", "FinancialStatement", "BorrowerMarketData", "CreditRating", "InstrumentMarketData",
     "BorrowerEvent", "NewsSentiment", "SectorMetrics", "MacroIndicators", "FundMetrics",
     "FundHolding", "DefaultEvent",
     "BorrowerSnapshot", "FeatureValue", "ScorecardResult", "ModelVersion", "ScoringRun", "Prediction", "PipelineRun",

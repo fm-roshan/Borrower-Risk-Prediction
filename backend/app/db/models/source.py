@@ -4,7 +4,44 @@ from app.db.models._base import available_date, created_at, num
 from app.extensions import db
 
 
+class FinancialStatement(db.Model):
+    """Reported figures per quarter, as a company publishes them (amounts in one currency unit, e.g. INR crore).
+
+    Ratios (debt/EBITDA, interest coverage, margins, NPA %, ...) are NOT stored: the ML pipeline derives them
+    (borrower_risk_ml.features.ratios), so the calculation is visible, versioned and the same for every borrower.
+    """
+
+    __tablename__ = "financial_statements"
+    id = db.Column(db.Integer, primary_key=True)
+    borrower_id = db.Column(db.Integer, db.ForeignKey("borrowers.id"), nullable=False)
+    period_end_date = db.Column(db.Date, nullable=False)
+    available_date = available_date()  # filing / results date
+    # income statement and balance sheet (quarter figures; flows are summed over four quarters for ratios)
+    revenue = num(20, 2)
+    ebitda = num(20, 2)
+    ebit = num(20, 2)
+    interest_expense = num(20, 2)
+    cfo = num(20, 2)  # cash flow from operations
+    total_debt = num(20, 2)  # balance sheet, end of quarter
+    short_term_debt = num(20, 2)  # debt due within 12 months
+    cash = num(20, 2)  # cash and equivalents
+    related_party_revenue = num(20, 2)
+    auditor_qualified_opinion = db.Column(db.Boolean)
+    # lenders only
+    gross_advances = num(20, 2)
+    gross_npa_amount = num(20, 2)
+    capital_funds = num(20, 2)  # Tier 1 + Tier 2 capital
+    risk_weighted_assets = num(20, 2)
+    total_assets = num(20, 2)
+    alm_gap_1y_amount = num(20, 2)  # assets minus liabilities maturing within one year
+    st_wholesale_borrowings = num(20, 2)
+    total_borrowings = num(20, 2)
+    __table_args__ = (db.UniqueConstraint("borrower_id", "period_end_date"),)
+
+
 class BorrowerFinancials(db.Model):
+    """DEPRECATED: pre-computed ratios. Replaced by FinancialStatement (raw figures); no longer read by the pipeline."""
+
     __tablename__ = "borrower_financials"
     id = db.Column(db.Integer, primary_key=True)
     borrower_id = db.Column(db.Integer, db.ForeignKey("borrowers.id"), nullable=False)

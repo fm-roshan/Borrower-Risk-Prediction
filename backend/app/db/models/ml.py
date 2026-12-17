@@ -46,7 +46,7 @@ class ModelVersion(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(128), nullable=False)
     version = db.Column(db.String(32), nullable=False)
-    algorithm = db.Column(db.String(64))  # logistic_regression / xgboost
+    algorithm = db.Column(db.String(64))  # logistic / xgboost / random_forest / lightgbm / catboost
     mlflow_run_id = db.Column(db.String(64))
     feature_version = db.Column(db.String(32))
     calibration_method = db.Column(db.String(32))  # isotonic / sigmoid / none

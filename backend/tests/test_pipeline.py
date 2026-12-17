@@ -5,7 +5,7 @@ import pytest
 from app.db.models import (
     Borrower,
     BorrowerEvent,
-    BorrowerFinancials,
+    FinancialStatement,
     BorrowerSnapshot,
     DefaultEvent,
     PipelineRun,
@@ -32,8 +32,8 @@ def _seed(with_financials: bool = True):
     if with_financials:
         for b in borrowers:
             for q in QUARTER_ENDS:
-                db.session.add(BorrowerFinancials(borrower_id=b.id, period_end_date=q,
-                                                  available_date=q + timedelta(days=45), debt_to_ebitda=3.0))
+                db.session.add(FinancialStatement(borrower_id=b.id, period_end_date=q, available_date=q + timedelta(days=45),
+                                                  revenue=1000, ebitda=200, ebit=160, interest_expense=40, total_debt=2400))
     event = BorrowerEvent(borrower_id=borrowers[0].id, event_type="payment_default",
                           event_date=date(2025, 5, 10), available_date=date(2025, 5, 11))
     db.session.add(event)
