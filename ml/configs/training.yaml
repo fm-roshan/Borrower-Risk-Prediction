@@ -9,7 +9,7 @@ split:
   valid_end: "2026-02-28"
   min_positives: {train: 5, valid: 2, test: 2}
 
-selection_metric: pr_auc        # champion = best validation value among Logistic Regression and the best XGBoost run
+selection_metric: pr_auc        # champion = best validation value among Logistic Regression and the best run of each tree model
 
 logistic_regression:
   C: 0.3
@@ -22,6 +22,27 @@ xgboost_grid:                   # 4 runs
   - {max_depth: 2, learning_rate: 0.10, n_estimators: 150}
   - {max_depth: 3, learning_rate: 0.05, n_estimators: 200}
   - {max_depth: 3, learning_rate: 0.10, n_estimators: 150}
+
+random_forest_fixed: {min_samples_leaf: 3, n_jobs: 1, random_state: 42}
+random_forest_grid:             # 4 runs
+  - {n_estimators: 300, max_depth: 4}
+  - {n_estimators: 300, max_depth: 6}
+  - {n_estimators: 500, max_depth: 4}
+  - {n_estimators: 500, max_depth: 6}
+
+lightgbm_fixed: {subsample: 0.8, subsample_freq: 1, colsample_bytree: 0.8, min_child_samples: 5, n_jobs: 1, random_state: 42}
+lightgbm_grid:                  # 4 runs
+  - {num_leaves: 4, learning_rate: 0.05, n_estimators: 200}
+  - {num_leaves: 4, learning_rate: 0.10, n_estimators: 150}
+  - {num_leaves: 8, learning_rate: 0.05, n_estimators: 200}
+  - {num_leaves: 8, learning_rate: 0.10, n_estimators: 150}
+
+catboost_fixed: {thread_count: 1, random_seed: 42}
+catboost_grid:                  # 4 runs
+  - {depth: 3, learning_rate: 0.05, iterations: 300}
+  - {depth: 3, learning_rate: 0.10, iterations: 200}
+  - {depth: 4, learning_rate: 0.05, iterations: 300}
+  - {depth: 4, learning_rate: 0.10, iterations: 200}
 
 calibration: sigmoid            # sigmoid (Platt) is steadier than isotonic on a handful of positives
 

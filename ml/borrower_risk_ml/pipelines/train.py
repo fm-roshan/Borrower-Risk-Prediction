@@ -1,7 +1,7 @@
 """Train, calibrate and compare the models, then register the champion (plan days 8-12).
 
 Run:  python -m borrower_risk_ml.pipelines.train
-Each run adds model_versions rows (Logistic Regression and the best XGBoost run) and flags one champion.
+Each run adds model_versions rows (Logistic Regression and the best run of each tree model) and flags one champion.
 """
 
 import json
@@ -22,12 +22,13 @@ from borrower_risk_ml.models.calibration import calibrate
 from borrower_risk_ml.models.compare import compare_models, pick_champion
 from borrower_risk_ml.models.dataset import load_training_frame
 from borrower_risk_ml.models.logistic import train_logistic
+from borrower_risk_ml.models.tree_models import train_catboost, train_lightgbm, train_random_forest
 from borrower_risk_ml.models.xgboost_model import train_xgboost
 from borrower_risk_ml.tracking import tracked_run
 
 
 def fit_candidates(df: pd.DataFrame, cfg: dict, feature_names: list[str]) -> dict:
-    """Train Logistic Regression and the XGBoost grid on the train split; calibrate on validation; score test.
+    """Train Logistic Regression and each tree-model grid (XGBoost, Random Forest, LightGBM, CatBoost) on the train split; calibrate on validation; score test.
 
     df needs the target column, as_of_date and the feature columns. Returns candidates and the split info.
     """
@@ -40,9 +41,19 @@ def fit_candidates(df: pd.DataFrame, cfg: dict, feature_names: list[str]) -> dic
     raw = {}
     lr = train_logistic(Xtr, ytr, cfg["logistic_regression"])
     raw["logistic"] = {"algorithm": "logistic", "estimator": lr, "params": cfg["logistic_regression"]}
-    runs = train_xgboost(Xtr, ytr, Xva, yva, cfg["xgboost_grid"], cfg.get("xgboost_fixed"))
-    best = max(runs, key=lambda r: (r["valid"]["pr_auc"] or 0, r["valid"]["roc_auc"] or 0))
-    raw["xgboost"] = {"algorithm": "xgboost", "estimator": best["model"], "params": best["params"]}
+    families = {  # algorithm -> (trainer, config key prefix)
+        "xgboost": train_xgboost, "random_forest": train_random_forest,
+        "lightgbm": train_lightgbm, "catboost": train_catboost,
+    }
+    all_runs = {}
+    for algo, trainer in families.items():
+        if not cfg.get(f"{algo}_grid"):
+            continue
+        runs = trainer(Xtr, ytr, Xva, yva, cfg[f"{algo}_grid"], cfg.get(f"{algo}_fixed"))
+        best = max(runs, key=lambda r: (r["valid"]["pr_auc"] or 0, r["valid"]["roc_auc"] or 0))
+        raw[algo] = {"algorithm": algo, "estimator": best["model"], "params": best["params"]}
+        all_runs[algo] = runs
+    runs = all_runs.get("xgboost", [])
 
     candidates = {}
     for name, c in raw.items():
@@ -54,7 +65,7 @@ def fit_candidates(df: pd.DataFrame, cfg: dict, feature_names: list[str]) -> dic
     scorecard = {}
     if "scorecard_score" in df.columns:
         scorecard = {"valid": evaluate(yva, valid["scorecard_score"].fillna(0)), "test": evaluate(yte, test["scorecard_score"].fillna(0))}
-    return {"candidates": candidates, "xgboost_runs": runs, "scorecard": scorecard, "split": split_info}
+    return {"candidates": candidates, "xgboost_runs": runs, "grid_runs": all_runs, "scorecard": scorecard, "split": split_info}
 
 
 def next_version(engine, name: str) -> str:
@@ -110,7 +121,7 @@ def run(engine=None, config: dict | None = None, log_mlflow: bool = True, artifa
         "champion": next(r["model"] + "-v" + r["version"] for r in registered if r["champion"]),
         "split": fit["split"],
         "comparison": json.loads(comparison.round(4).to_json(orient="records")),
-        "xgboost_grid": [{"params": r["params"], "valid": r["valid"]} for r in fit["xgboost_runs"]],
+        "grid_runs": {a: [{"params": r["params"], "valid": r["valid"]} for r in rs] for a, rs in fit["grid_runs"].items()},
         "registered": registered,
     }
 

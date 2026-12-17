@@ -12,12 +12,17 @@ RATINGS = ["AAA", "AA+", "AA", "AA-", "A+", "A", "A-", "BBB+", "BBB", "BBB-", "B
 def contributions(model: PDModel, X: pd.DataFrame) -> pd.DataFrame:
     """Each feature's push on the model's log-odds for each row (positive = raises risk).
 
-    XGBoost: SHAP TreeExplainer. Logistic Regression: the exact linear SHAP value, coefficient x scaled input
+    Tree models (XGBoost, Random Forest, LightGBM, CatBoost): SHAP TreeExplainer. Logistic Regression: the exact linear SHAP value, coefficient x scaled input
     (the scaler centres every feature, so the baseline is the training mean).
     """
     M = model._matrix(X)
-    if model.algorithm == "xgboost":
+    if model.algorithm != "logistic":
         values = shap.TreeExplainer(model.estimator).shap_values(M)
+        if isinstance(values, list):  # older SHAP: one array per class
+            values = values[-1]
+        values = np.asarray(values)
+        if values.ndim == 3:  # newer SHAP: rows x features x classes
+            values = values[:, :, -1]
     else:
         Z = model.estimator[:-1].transform(M)
         values = Z * model.estimator[-1].coef_[0]

@@ -34,7 +34,7 @@ def run_features():
 
 @bp.post("/train")
 def run_train():
-    """Train Logistic Regression and XGBoost, calibrate, compare, register the champion."""
+    """Train Logistic Regression, XGBoost, Random Forest, LightGBM and CatBoost, calibrate, compare, register the champion."""
     return _respond("train")
 
 
