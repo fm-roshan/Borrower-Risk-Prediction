@@ -91,7 +91,8 @@ def test_score_rank_and_borrower_endpoints(world, tmp_path):
     pds = [i["pd_3m"] for i in ranked["items"]]
     assert pds == sorted(pds, reverse=True) and all(0 <= p <= 1 for p in pds)
     assert len(world.get("/api/risk/ranked?limit=1").get_json()["items"]) == 1
-    assert {"risk_band", "scorecard_score", "top_reasons", "model_version", "sector"} <= set(ranked["items"][0])
+    assert {"risk_band", "scorecard_score", "top_reasons", "model_version", "sector", "is_new"} <= set(ranked["items"][0])
+    assert all(i["is_new"] for i in ranked["items"])  # borrowers created just now carry the NEW tag
 
     one = world.post("/api/scoring/score", json={"borrower": "B2"})
     assert one.status_code == 200 and one.get_json()["borrower_code"] == "B2" and len(one.get_json()["top_reasons"]) <= 3

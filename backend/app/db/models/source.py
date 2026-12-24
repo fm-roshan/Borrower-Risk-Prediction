@@ -5,7 +5,7 @@ from app.extensions import db
 
 
 class FinancialStatement(db.Model):
-    """Reported figures per quarter, as a company publishes them (amounts in one currency unit, e.g. INR crore).
+    """Reported figures per quarter, as a company publishes them (amounts in USD millions).
 
     Ratios (debt/EBITDA, interest coverage, margins, NPA %, ...) are NOT stored: the ML pipeline derives them
     (borrower_risk_ml.features.ratios), so the calculation is visible, versioned and the same for every borrower.

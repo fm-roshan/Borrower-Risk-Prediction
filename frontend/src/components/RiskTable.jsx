@@ -1,12 +1,16 @@
 // Ranked borrower risk table: rank, borrower, default probability, risk level and main reasons.
 import { useMemo, useState } from "react";
 import { fetchRankedBorrowers } from "../api/client.js";
+import AddBorrowers from "./AddBorrowers.jsx";
+import { count as fmtCount, date } from "../format.js";
 import { Band, Bar, Card, Kpi, Notice, pct, useLoad } from "./ui.jsx";
 
 const BANDS = ["All", "Critical", "High", "Medium", "Low"];
 
 export default function RiskTable({ onOpen }) {
-  const { data, error, loading } = useLoad(() => fetchRankedBorrowers({ limit: 1000 }));
+  const [reload, setReload] = useState(0);
+  const { data, error, loading } = useLoad(() => fetchRankedBorrowers({ limit: 1000 }), [reload]);
+  const [adding, setAdding] = useState(false);
   const [band, setBand] = useState("All");
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("All");
@@ -30,12 +34,22 @@ export default function RiskTable({ onOpen }) {
   return (
     <>
       <div className="kpis">
-        <Kpi label="Borrowers scored" value={data.count} hint={`as of ${data.as_of_date}`} />
+        <Kpi label="Borrowers scored" value={fmtCount(data.count)} hint={`as of ${date(data.as_of_date)}`} />
         <Kpi label="Critical" value={count("Critical")} hint="30% or more" />
         <Kpi label="High" value={count("High")} hint="10% to 30%" />
         <Kpi label="Medium" value={count("Medium")} hint="2% to 10%" />
         <Kpi label="Highest probability" value={pct(items[0].pd_3m)} hint={items[0].borrower} />
       </div>
+      <Card title="Add borrowers">
+        {adding ? (
+          <>
+            <AddBorrowers compact open={onOpen} onSaved={() => setReload((n) => n + 1)} />
+            <button onClick={() => setAdding(false)}>Hide</button>
+          </>
+        ) : (
+          <button className="primary" onClick={() => setAdding(true)}>+ Add borrowers from Excel</button>
+        )}
+      </Card>
       <Card title="Borrowers ranked by 3-month default risk">
         <div className="toolbar">
           <div className="seg">
@@ -65,8 +79,8 @@ export default function RiskTable({ onOpen }) {
           </thead>
           <tbody>
             {shown.map((r) => (
-              <tr key={r.borrower_code} className="clickable" onClick={() => onOpen(r.borrower_code)}>
-                <td>{r.rank}</td>
+              <tr key={r.borrower_code} className={`clickable${r.is_new ? " is-new" : ""}`} onClick={() => onOpen(r.borrower_code)}>
+                <td>{r.is_new && <span className="new-tag">NEW</span>}{r.rank}</td>
                 <td>
                   <strong>{r.borrower}</strong>
                   <span className="code">{r.borrower_code}</span>

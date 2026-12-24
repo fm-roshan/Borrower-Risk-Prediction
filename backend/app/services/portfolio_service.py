@@ -112,6 +112,12 @@ def fund_portfolio(fund_id: int) -> dict | None:
             "summary": _summary(holdings), "by_band": by_band, "by_sector": by_sector, "holdings": holdings}
 
 
+LATEST_FIGURES = ["revenue", "ebitda", "ebit", "interest_expense", "cfo", "total_debt", "short_term_debt", "cash",
+                  "gross_advances", "gross_npa_amount", "capital_funds", "risk_weighted_assets", "total_assets",
+                  "alm_gap_1y_amount", "st_wholesale_borrowings", "total_borrowings"]
+LENDER_FIGURES = set(LATEST_FIGURES[8:])
+
+
 def borrower_profile(b: Borrower) -> dict:
     """Extra detail for the borrower page: financial trend, rating history, events, funds holding it, peers."""
     import pandas as pd
@@ -134,6 +140,18 @@ def borrower_profile(b: Borrower) -> dict:
             financials.append(item)
         financials = financials[-8:]
 
+    figures = [c for c in LATEST_FIGURES if b.is_lender or c not in LENDER_FIGURES]
+    latest_statement = None
+    if rows:
+        cur, prev = rows[-1], (rows[-2] if len(rows) > 1 else None)
+        latest_statement = {
+            "period_end_date": cur.period_end_date.isoformat(), "available_date": cur.available_date.isoformat(),
+            "previous_period": prev.period_end_date.isoformat() if prev else None,
+            "figures": [{"field": c, "value": _f(getattr(cur, c)), "previous": _f(getattr(prev, c)) if prev else None}
+                        for c in figures if getattr(cur, c) is not None or (prev and getattr(prev, c) is not None)],
+            "auditor_qualified_opinion": cur.auditor_qualified_opinion,
+        }
+
     ratings = db.session.execute(
         db.select(CreditRating).where(CreditRating.borrower_id == b.id).order_by(CreditRating.action_date.desc()).limit(6)
     ).scalars().all()
@@ -153,7 +171,7 @@ def borrower_profile(b: Borrower) -> dict:
     peers = [p.pd_3m for bid, p in preds.items() if bid != b.id and db.session.get(Borrower, bid).sector_id == b.sector_id]
     return {
         "rating": ratings[0].rating if ratings else None, "rating_outlook": ratings[0].outlook if ratings else None,
-        "financials": financials,
+        "financials": financials, "latest_statement": latest_statement,
         "rating_history": [{"date": r.action_date.isoformat(), "rating": r.rating, "agency": r.agency, "outlook": r.outlook,
                             "action": r.action_type} for r in ratings],
         "events": [{"date": e.event_date.isoformat(), "type": e.event_type, "severity": e.severity,

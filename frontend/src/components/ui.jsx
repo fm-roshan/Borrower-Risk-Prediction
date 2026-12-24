@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { metric, probability } from "../format.js";
 
-export const pct = (v, d = 2) => (v == null ? "–" : `${(v * 100).toFixed(d)}%`);
-export const num = (v, d = 2) => (v == null ? "–" : Number(v).toFixed(d));
+export const pct = probability; // default probability, e.g. 0.0459 -> 4.59%
+export const num = metric;
 export const when = (iso) => (iso ? new Date(iso + (iso.endsWith("Z") ? "" : "Z")).toLocaleString() : "–");
 
 export const Band = ({ band }) => <span className={`band ${band}`}>{band}</span>;

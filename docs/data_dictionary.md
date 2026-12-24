@@ -152,7 +152,7 @@ regulatory change, input prices) and the missing-value flags. News sentiment has
 
 ## Raw figures versus ratios
 
-Companies report amounts, not ratios, so `financial_statements` stores amounts (one currency unit, e.g. INR crore)
+Companies report amounts, not ratios, so `financial_statements` stores amounts (USD millions; the dashboard shows them as M, or B from 1,000)
 and the ML pipeline derives every ratio in one place, `ml/borrower_risk_ml/features/ratios.py`:
 
 - Flows (EBITDA, EBIT, interest, operating cash flow) use the trailing four quarters; with a shorter history the quarters

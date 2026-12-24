@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import AddBorrowers from "./components/AddBorrowers.jsx";
 import BorrowerView from "./components/BorrowerView.jsx";
 import MLView from "./components/MLView.jsx";
 import Portfolio from "./components/Portfolio.jsx";
@@ -8,7 +7,6 @@ import RiskTable from "./components/RiskTable.jsx";
 const TABS = [
   ["portfolio", "Portfolio"],
   ["risk", "Risk ranking"],
-  ["add", "Add borrowers"],
 ];
 
 // hash routes: #/portfolio, #/risk, #/add, #/borrowers/B017 (a borrower page; keeps the tab it was opened from highlighted as Portfolio)
@@ -53,7 +51,6 @@ export default function App() {
       <main>
         {tab === "portfolio" && <Portfolio key={version} initial={code} open={(c) => goTo("borrowers", c)} />}
         {tab === "risk" && <RiskTable key={version} onOpen={(c) => goTo("borrowers", c)} />}
-        {tab === "add" && <AddBorrowers open={(c) => goTo("borrowers", c)} />}
         {tab === "ml" && <MLView section={code} goTo={(sec) => goTo("ml", sec)} onChanged={() => setVersion((v) => v + 1)} />}
         {tab === "borrowers" && <BorrowerView code={code} back={() => history.back()} />}
       </main>

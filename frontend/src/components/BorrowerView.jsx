@@ -2,20 +2,21 @@
 import { fetchBorrower } from "../api/client.js";
 import { Band, Bar, Card, Notice, pct, useLoad } from "./ui.jsx";
 import { Trend } from "./charts.jsx";
+import { amount, date, fmtField, share, signedPercent } from "../format.js";
 
 // label, field, unit formatter, whether a higher value means more risk, lender-only
 const METRICS = [
-  ["Debt / EBITDA", "debt_to_ebitda", (v) => `${v.toFixed(1)}x`, true, false],
-  ["Interest coverage", "interest_coverage", (v) => `${v.toFixed(1)}x`, false, false],
-  ["EBITDA margin", "ebitda_margin_pct", (v) => `${v.toFixed(1)}%`, false, false],
-  ["Revenue growth (yoy)", "revenue_growth_yoy_pct", (v) => `${v.toFixed(1)}%`, false, false],
-  ["Cash flow / EBITDA", "cfo_to_ebitda_pct", (v) => `${v.toFixed(0)}%`, false, false],
-  ["Gross NPA", "gross_npa_pct", (v) => `${v.toFixed(1)}%`, true, true],
-  ["Capital adequacy", "capital_adequacy_pct", (v) => `${v.toFixed(1)}%`, false, true],
-  ["Short-term wholesale funding", "st_wholesale_funding_pct", (v) => `${v.toFixed(0)}%`, true, true],
+  ["Debt / EBITDA", "debt_to_ebitda", (v) => fmtField("debt_to_ebitda", v), true, false],
+  ["Interest coverage", "interest_coverage", (v) => fmtField("interest_coverage", v), false, false],
+  ["EBITDA margin", "ebitda_margin_pct", (v) => fmtField("ebitda_margin_pct", v), false, false],
+  ["Revenue growth (yoy)", "revenue_growth_yoy_pct", (v) => fmtField("revenue_growth_yoy_pct", v), false, false],
+  ["Cash flow / EBITDA", "cfo_to_ebitda_pct", (v) => fmtField("cfo_to_ebitda_pct", v), false, false],
+  ["Gross NPA", "gross_npa_pct", (v) => fmtField("gross_npa_pct", v), true, true],
+  ["Capital adequacy", "capital_adequacy_pct", (v) => fmtField("capital_adequacy_pct", v), false, true],
+  ["Short-term wholesale funding", "st_wholesale_funding_pct", (v) => fmtField("st_wholesale_funding_pct", v), true, true],
 ];
 // Reported figures (amounts as filed): label, field, higher is riskier, lender-only
-const amt = (v) => Math.round(v).toLocaleString();
+const amt = amount;
 const FIGURES = [
   ["Revenue (quarter)", "revenue", amt, false, false],
   ["EBITDA (quarter)", "ebitda", amt, false, false],
@@ -24,6 +25,41 @@ const FIGURES = [
   ["Gross advances", "gross_advances", amt, false, true],
   ["Gross NPA amount", "gross_npa_amount", amt, true, true],
 ];
+const LABELS = {
+  revenue: "Revenue", ebitda: "EBITDA", ebit: "EBIT", interest_expense: "Interest expense", cfo: "Cash flow from operations",
+  total_debt: "Total debt", short_term_debt: "Short-term debt (due in 12 months)", cash: "Cash",
+  gross_advances: "Gross advances", gross_npa_amount: "Gross NPA amount", capital_funds: "Capital funds (Tier 1 + 2)",
+  risk_weighted_assets: "Risk-weighted assets", total_assets: "Total assets", alm_gap_1y_amount: "ALM gap (1 year)",
+  st_wholesale_borrowings: "Short-term wholesale borrowings", total_borrowings: "Total borrowings",
+};
+const RISKIER_UP = new Set(["total_debt", "short_term_debt", "interest_expense", "gross_npa_amount", "st_wholesale_borrowings"]);
+
+function Latest({ s }) {
+  const chg = (v, p) => (v == null || p == null || p === 0 ? null : ((v - p) / Math.abs(p)) * 100);
+  return (
+    <Card title={`Latest financials: quarter ended ${date(s.period_end_date)}`}>
+      <table className="plain">
+        <thead><tr><th>Figure</th><th className="num">Latest quarter</th><th className="num">Previous quarter</th><th className="num">Change</th></tr></thead>
+        <tbody>{s.figures.map((f) => {
+          const c = chg(f.value, f.previous);
+          const bad = c != null && (RISKIER_UP.has(f.field) ? c > 0 : c < 0);
+          return (
+            <tr key={f.field}>
+              <td>{LABELS[f.field] ?? f.field}</td>
+              <td className="num"><strong>{f.value == null ? "–" : amt(f.value)}</strong></td>
+              <td className="num">{f.previous == null ? "–" : amt(f.previous)}</td>
+              <td className={`num ${c == null ? "" : bad ? "trend-bad" : "trend-good"}`}>{signedPercent(c)}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+      <p className="muted small">
+        Published {date(s.available_date)}{s.auditor_qualified_opinion ? " · auditor gave a qualified opinion" : ""}. All amounts in USD (M = million, B = billion). Red means the move adds risk, green means it reduces it.
+      </p>
+    </Card>
+  );
+}
+
 const EVENTS = {
   payment_default: "Payment default", insolvency_filing: "Insolvency filing", auditor_resignation: "Auditor resigned",
   delayed_filing: "Delayed filing", legal_case: "Legal case", cfo_exit: "CFO exit", key_mgmt_exit: "Key management exit",
@@ -94,7 +130,7 @@ export default function BorrowerView({ code, back }) {
             <table className="plain">
               <thead><tr><th>Fund</th><th className="num">Share of fund</th></tr></thead>
               <tbody>{pr.held_in.map((h) => (
-                <tr key={h.fund_id}><td>{h.fund}</td><td className="num">{h.weight_pct.toFixed(1)}%</td></tr>
+                <tr key={h.fund_id}><td>{h.fund}</td><td className="num">{share(h.weight_pct)}</td></tr>
               ))}</tbody>
             </table>
           ) : <p className="muted">Not held in any fund.</p>}
@@ -103,14 +139,14 @@ export default function BorrowerView({ code, back }) {
             <table className="plain">
               <thead><tr><th>Date</th><th>Rating</th><th>Outlook</th><th>Action</th></tr></thead>
               <tbody>{pr.rating_history.map((r) => (
-                <tr key={r.date + r.agency}><td>{r.date}</td><td><strong>{r.rating}</strong></td><td>{r.outlook ?? "–"}</td><td>{r.action ?? "–"}</td></tr>
+                <tr key={r.date + r.agency}><td>{date(r.date)}</td><td><strong>{r.rating}</strong></td><td>{r.outlook ?? "–"}</td><td>{r.action ?? "–"}</td></tr>
               ))}</tbody>
             </table>
           ) : <p className="muted">No rating actions on record.</p>}
         </Card>
       </div>
 
-      <Card title="Reported figures (amounts as filed)">
+      <Card title="Reported figures (USD; M = million, B = billion)">
         {figures.length ? <div className="tiles">{figures}</div> : <p className="muted">Not enough financial history yet.</p>}
       </Card>
 
@@ -119,12 +155,14 @@ export default function BorrowerView({ code, back }) {
         <p className="muted small">Debt / EBITDA and interest coverage use the last four quarters; revenue growth compares with the same quarter a year earlier.</p>
       </Card>
 
+      {pr.latest_statement && <Latest s={pr.latest_statement} />}
+
       <Card title="Recent events">
         {pr.events.length ? (
           <table>
             <thead><tr><th>Date</th><th>Event</th><th>Severity</th><th>Details</th></tr></thead>
             <tbody>{pr.events.map((e, i) => (
-              <tr key={i}><td>{e.date}</td><td>{EVENTS[e.type] ?? e.type}</td><td>{e.severity ?? "–"}</td><td className="small">{e.description && e.description.toLowerCase().replace(/[_ ]/g, "") !== e.type.replace(/_/g, "") && !/^(cfo exit|legal case|key mgmt exit)$/i.test(e.description) ? e.description : ""}</td></tr>
+              <tr key={i}><td>{date(e.date)}</td><td>{EVENTS[e.type] ?? e.type}</td><td>{e.severity ?? "–"}</td><td className="small">{e.description && e.description.toLowerCase().replace(/[_ ]/g, "") !== e.type.replace(/_/g, "") && !/^(cfo exit|legal case|key mgmt exit)$/i.test(e.description) ? e.description : ""}</td></tr>
             ))}</tbody>
           </table>
         ) : <p className="muted">No events recorded.</p>}
