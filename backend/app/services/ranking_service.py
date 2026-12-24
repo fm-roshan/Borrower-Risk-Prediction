@@ -1,7 +1,12 @@
 """Ranked risk queries for the dashboard (plan day 12): read the latest scoring run's predictions."""
 
+from datetime import timedelta
+
 from app.db.models import Borrower, Prediction, ScoringRun, Sector
+from app.db.models._base import _utcnow
 from app.extensions import db
+
+NEW_FOR = timedelta(days=3)  # a borrower is tagged "new" for 3 days after it was added
 
 
 def latest_run() -> ScoringRun | None:
@@ -14,6 +19,7 @@ def _row(p: Prediction, b: Borrower, sector: str | None) -> dict:
         "as_of_date": p.as_of_date.isoformat(), "pd_3m": p.pd_3m, "risk_band": p.risk_band,
         "scorecard_score": p.scorecard_score, "top_reasons": [r["text"] for r in (p.top_reasons or [])],
         "model_version": p.model_version, "feature_version": p.feature_version, "scoring_run_id": p.scoring_run_id,
+        "is_new": b.created_at is not None and _utcnow() - b.created_at < NEW_FOR,
     }
 
 

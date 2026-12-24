@@ -1,6 +1,8 @@
 // Small SVG/CSS charts. Risk colours follow the band, never decoration.
 export const BAND_COLOR = { Critical: "#c0392b", High: "#e08a3c", Medium: "#d9b53a", Low: "#4caf78", "In default": "#5b2a86" };
 
+import { count, share } from "../format.js";
+
 // One horizontal bar split by risk level, with a legend below. items: [{band, weight_pct}]
 export function StackBar({ items }) {
   const total = items.reduce((a, i) => a + i.weight_pct, 0) || 1;
@@ -9,14 +11,14 @@ export function StackBar({ items }) {
       <div className="stack" role="img" aria-label="Exposure by risk level">
         {items.filter((i) => i.weight_pct > 0).map((i) => (
           <div key={i.band} style={{ width: `${(i.weight_pct / total) * 100}%`, background: BAND_COLOR[i.band] }}
-               title={`${i.band}: ${i.weight_pct.toFixed(1)}% of fund (${i.count} issuers)`} />
+               title={`${i.band}: ${share(i.weight_pct)} of fund (${count(i.count)} issuers)`} />
         ))}
       </div>
       <ul className="legend">
         {items.map((i) => (
           <li key={i.band}>
             <span className="dot" style={{ background: BAND_COLOR[i.band] }} />
-            <strong>{i.band}</strong> {i.weight_pct.toFixed(1)}% <span className="muted">· {i.count} issuer{i.count === 1 ? "" : "s"}</span>
+            <strong>{i.band}</strong> {share(i.weight_pct)} <span className="muted">· {i.count} issuer{i.count === 1 ? "" : "s"}</span>
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { fetchRuns, fetchSnapshotSummary, runPipeline, scoreAll } from "../api/client.js";
 import { Card, Kpi, Notice, useLoad, when } from "./ui.jsx";
+import { count, date } from "../format.js";
 
 const STEPS = [
   ["snapshots", "1. Snapshots + labels", "Month-end point-in-time snapshots with the default_3m label."],
@@ -72,11 +73,11 @@ export default function PipelineView({ onChanged }) {
 
       {s && (
         <div className="kpis">
-          <Kpi label="Snapshots" value={s.total} hint={`${s.first_as_of_date} → ${s.last_as_of_date}`} />
-          <Kpi label="Borrowers" value={s.borrowers} />
-          <Kpi label="Defaults (active)" value={s.positive_active} hint={`${s.negative_active} non-defaults`} />
-          <Kpi label="Already in default" value={s.already_in_default} hint="kept, not trained on" />
-          <Kpi label="Unlabelled" value={s.unlabelled} hint="3-month window not over" />
+          <Kpi label="Snapshots" value={count(s.total)} hint={`${date(s.first_as_of_date)} → ${date(s.last_as_of_date)}`} />
+          <Kpi label="Borrowers" value={count(s.borrowers)} />
+          <Kpi label="Defaults (active)" value={count(s.positive_active)} hint={`${count(s.negative_active)} non-defaults`} />
+          <Kpi label="Already in default" value={count(s.already_in_default)} hint="kept, not trained on" />
+          <Kpi label="Unlabelled" value={count(s.unlabelled)} hint="3-month window not over" />
         </div>
       )}
 

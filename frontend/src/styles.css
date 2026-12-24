@@ -80,3 +80,8 @@ table.plain td, table.plain th { padding: .4rem .5rem; }
 .ml-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .8rem; border: 1px solid #c9d1db; border-radius: 999px; color: var(--ink); font-weight: 600; font-size: .85rem; }
 .ml-btn:hover { background: var(--bg); text-decoration: none; }
 .ml-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* new borrowers: tag in the top-left corner of the row strip */
+tr.is-new td:first-child { position: relative; box-shadow: inset 3px 0 0 #2563eb; }
+tr.is-new td { background: #f5f9ff; }
+.new-tag { position: absolute; top: 0; left: 3px; background: #2563eb; color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .04em; padding: 0 .35rem; border-radius: 0 0 4px 0; line-height: 1.1rem; }

@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { fetchFund, fetchFunds } from "../api/client.js";
 import { Band, Card, Kpi, Notice, pct, useLoad } from "./ui.jsx";
 import { StackBar } from "./charts.jsx";
+import { count, date, share } from "../format.js";
 
-const pct1 = (v) => (v == null ? "–" : `${v.toFixed(1)}%`);
+const pct1 = share;
 
 function Sectors({ items }) {
   const max = Math.max(...items.map((s) => s.weight_pct), 1);
@@ -48,7 +49,7 @@ export default function Portfolio({ open, initial }) {
             <button key={f.id} className={f.id === fundId ? "active" : ""} onClick={() => { setFundId(f.id); history.replaceState(null, "", `#/portfolio/${f.id}`); }}>{f.name.replace("Sample ", "")}</button>
           ))}
         </div>
-        {d && <span className="muted small">Holdings as of {d.as_of_date} · risk assessed as of {d.risk_as_of_date}</span>}
+        {d && <span className="muted small">Holdings as of {date(d.as_of_date)} · risk assessed as of {date(d.risk_as_of_date)}</span>}
       </div>
 
       {!d ? <p className="muted">Loading…</p> : (
@@ -56,7 +57,7 @@ export default function Portfolio({ open, initial }) {
           <div className="kpis">
             <Kpi label="Portfolio default probability" value={pct(d.summary.weighted_pd)} hint="next 3 months, weighted by holding size" />
             <Kpi label="Exposure to High / Critical risk" value={pct1(d.summary.high_critical_pct)} hint="of fund value" />
-            <Kpi label="Issuers on watchlist" value={d.summary.watchlist_count} hint={`of ${d.summary.issuers} held (Medium risk or worse)`} />
+            <Kpi label="Issuers on watchlist" value={count(d.summary.watchlist_count)} hint={`of ${count(d.summary.issuers)} held (Medium risk or worse)`} />
             <Kpi label="Already in default" value={pct1(d.summary.in_default_pct)} hint="of fund value" />
           </div>
 
